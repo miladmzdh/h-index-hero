@@ -48,3 +48,15 @@ test('unavailable data stays distinct from a new counter with zero responses',as
   assert.equal(await sendCount('feedback',{rating:'no',role:'private'},p),false)
   assert.ok(!p.countedVote)
 })
+
+test('leaving and reopening the feedback panel cannot submit two pending votes',async()=>{
+  const player={}, hits=[]
+  let finish
+  const pending=new Promise(resolve=>{finish=resolve})
+  const hit=async name=>{ hits.push(name); return pending }
+  const first=sendCount('feedback',{rating:'yes',role:'private'},player,hit)
+  assert.equal(await sendCount('feedback',{rating:'no',role:'phd'},player,hit),false)
+  finish(1)
+  assert.equal(await first,true)
+  assert.deepEqual(hits,['yes'])
+})

@@ -75,7 +75,12 @@ function chart(keys,section,summary,subject){
 async function refresh(){
   $('refresh').disabled=$('csv').disabled=true
   $('status').textContent='Reading public counts…'
-  const entries=await Promise.all(names.map(async key=>[key,await counter(key)]))
+  let done=0
+  const entries=await Promise.all(names.map(async key=>{
+    const value=await counter(key)
+    $('status').textContent='Reading public counts… '+(++done)+' of '+names.length
+    return [key,value]
+  }))
   data=Object.fromEntries(entries)
   const now=new Date()
   stamp=now.toISOString()

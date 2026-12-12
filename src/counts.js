@@ -6,12 +6,15 @@ export const steps = ['start','published','defend','finish']
 export const votes = ['yes','maybe','no']
 export const roles = ['phd','postdoc','faculty','other']
 const allowed = new Set([...steps,...votes,...roles])
+const voting = new WeakSet()
 
 export async function counter(name, operation='get') {
   if (!allowed.has(name) || !['hit','get'].includes(operation)) return null
   const key = prefix + name
   const timer = new AbortController()
-  const cancel = setTimeout(()=>timer.abort(), 8000)
+  // A cold connection over mobile data can take several seconds. Never
+  // retry an increment automatically, the server may have applied it.
+  const cancel = setTimeout(()=>timer.abort(), 30000)
   try {
     const response = await fetch(service+'/'+operation+'/'+key, {
       method:'GET', credentials:'omit', referrerPolicy:'no-referrer',
@@ -37,13 +40,17 @@ export async function sendCount(path, payload, player, hit=counter) {
   if (path==='forget') return true
   if (path==='feedback') {
     if (!votes.includes(payload.rating) || ![...roles,'private'].includes(payload.role)) return false
+    if (voting.has(player)) return false
     if (player.countedVote) return true
-    if (await hit(payload.rating, 'hit')===null) return false
-    player.countedVote=true
-    // A role is optional. If this secondary request fails, do not duplicate
-    // the vote by prompting the player to send the answer a second time.
-    if (roles.includes(payload.role)) await hit(payload.role, 'hit')
-    return true
+    voting.add(player)
+    try {
+      if (await hit(payload.rating, 'hit')===null) return false
+      player.countedVote=true
+      // An optional role can arrive separately. Never make a player wait
+      // for that extra round trip or resubmit a successful vote.
+      if (roles.includes(payload.role)) void hit(payload.role, 'hit')
+      return true
+    } finally { voting.delete(player) }
   }
   if (path!=='event') return false
   const name=publicMetric(payload)
