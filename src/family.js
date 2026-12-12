@@ -31,10 +31,10 @@ export function album(p){
 export async function shareLink(toast){
   const url='https://miladmzdh.github.io/h-index-hero/'
   try{
-    if(navigator.share)return await navigator.share({title:'H-Index Hero',text:'Can you solve a biscuit mystery and get your PhD?',url})
+    if(navigator.share)return await navigator.share({title:'H-Index Hero',text:'H-Index Hero • Ages 13+ online. Adults can download the offline game for younger players.',url})
     await navigator.clipboard.writeText(url)
     toast('Game link copied.')
-  }catch(error){if(error.name!=='AbortError')window.prompt('Copy the game link',url)}
+  }catch(error){if(error.name!=='AbortError')toast('Use the Share command in your browser.')}
 }
 
 // Keep ten finger-sized stops legible even on the smallest phones.

@@ -7,19 +7,20 @@ import {fields,labels,chapters,goals,fresh,apply,chapter,hIndex,cites,remaining,
 import {Sound} from './audio.js'
 import {I,esc,btn,circle,logo} from './ui.js'
 import {registerGame,installGame,isInstalled} from './install.js'
-import {load,store} from './save.js'
-import {milestone,recordCount} from './counts.js'
-import {playerOptions,playtest} from './welcome.js'
+import {load,store,heroNames} from './save.js'
+import {playerOptions,offline} from './welcome.js'
+import {shelf,award,recordStars} from './arcade.js'
 import {beginSpeech,words,prologue} from './dialogue.js'
 import {letter} from './inbox.js'
 import {challenge} from './mini.js'
-import {icon,postcard,album,mapView,shareLink} from './family.js'
+import {icon,postcard,album,mapView} from './family.js'
 import './family.css'
+import './arcade.css'
 
 const $=q=>document.querySelector(q), game=$('#game'), popup=$('#popup'), canvas=$('#scene')
 const sound=new Sound(), opts=load('.prefs')||{music:true,sfx:true}
 sound.set(opts)
-registerGame()
+if(!offline)registerGame()
 const view=init()
 function init(){
   try{return world(canvas)}
@@ -71,10 +72,27 @@ function panel(kicker,title,html,exit=close){
 }
 const action=(id,fn)=>{const b=document.querySelector('[data-do="'+id+'"]');if(b)b.onclick=fn}
 const welcome=playerOptions({panel,action,close,toast,reset:()=>{saved=null}})
-function feedbackButton(){
-  return btn('feedback',recordCount?(p.voted?'Thanks for voting!':'Would you play again?'):'Share playtest summary','MessageCircle','switch',recordCount&&p.voted?'disabled':'')
+function arcade(){
+  const back=mode==='play'?settings:close
+  const best=load('.stars')||{}
+  panel('Free play · Best stars','Campus arcade',shelf(best),back)
+  for(const button of popup.querySelectorAll('[data-arcade]')){
+    const type=button.dataset.arcade
+    button.onclick=()=>practice(type)
+  }
 }
-function feedback(back){playtest(p,back,{panel,action,toast,save})}
+function practice(type){
+  const leave=()=>{close();arcade()}
+  const finish=stars=>{
+    close()
+    const result=recordStars(type,stars)
+    sound.play(result.best?'level':'win')
+    panel('Campus arcade',result.best?'New best!':'Round complete',award(type,stars,result),arcade)
+    action('retry',()=>practice(type));action('shelf',arcade)
+    action('nextGame',()=>practice(result.next))
+  }
+  mini=challenge(type,{panel,sound,speak,player:fresh({field:p.field}),finish,back:leave})
+}
 
 function speak(speaker,text,id='',arrival=0){
   if(id||arrival){
@@ -85,14 +103,17 @@ function speak(speaker,text,id='',arrival=0){
   finishLine=beginSpeech(text,speaker,sound,opts.instant)
 }
 function controls(){
-  game.innerHTML=`<div class="top">${circle('mute',opts.music||opts.sfx?'Volume2':'VolumeX','Toggle sound')}${circle('prefs','Settings','Settings')}</div>
+  game.innerHTML=`${btn('family',offline?'Privacy':'Families','ShieldCheck','family-guide secondary','aria-label="For families · Privacy and offline play"')}
+    <div class="top">${circle('mute',opts.music||opts.sfx?'Volume2':'VolumeX','Toggle sound')}${circle('prefs','Settings','Settings')}</div>
     <div class="cover">${logo()}<div class="actions">
     ${btn('play',saved?'Continue':'Start adventure','Play','big')}
-    <div class="split">${btn('help','How to play','CircleHelp','secondary')}${saved?btn('new','New game','RotateCcw','secondary'):isInstalled()?'':btn('install','Install','Smartphone','secondary')}</div>
+    <div class="split">${btn('arcade','Arcade','Gamepad2','secondary arcade-open')}${saved?btn('new','New game','RotateCcw','secondary'):btn('help','How to play','CircleHelp','secondary')}</div>
     </div></div>`
   action('play',()=>welcome.beforePlay(()=>saved?start(saved):designer(false)))
   action('new',()=>welcome.beforePlay(()=>designer(false)))
-  action('help',help);action('install',install);action('prefs',settings)
+  action('family',()=>welcome.preferences(close))
+  action('arcade',()=>welcome.beforePlay(arcade))
+  action('help',help);action('prefs',settings)
   action('mute',()=>{opts.music=opts.sfx=!(opts.music||opts.sfx);changeSound();controls()})
 }
 function home(){
@@ -111,6 +132,7 @@ async function install(){
 function help(){
   panel('Quick guide','How to play',`<div class="stack">
     <p><b>Solve a biscuit mystery, publish three papers and become a doctor.</b> Each level earns a postcard for Pip.</p>
+    <div class="list"><b>Want a quick game?</b>Choose Arcade on the title screen or pause menu. Practise freely without changing your story.</div>
     <div class="list"><b>Go to your next mission</b>Tap Go or the task at the top. You can also drag the joystick, tap a path or use the map.</div>
     <div class="list"><b>Explore a little</b>Tap a person or a door. Try the café, visit the cat or find a letter in the pause menu.</div>
     <div class="list"><b>Need a hand?</b>Try a hint in a puzzle. You can take your time. The notebook keeps your discoveries and rewards.</div>
@@ -125,11 +147,10 @@ function settings(){
     <div class="grid2">${btn('notes','Notebook','NotebookTabs','switch')}${btn('album','Postcards','Mail','switch')}</div>
     ${chapter(p)<8&&p.mail!==chapter(p)?btn('mail','New campus letter','Mail','switch'):''}
     ${btn('prefs','Settings','Settings','switch')}
-    ${btn('shareGame','Share game link','Send','switch')}
-    ${feedbackButton()}
+    ${btn('arcade','Campus arcade','Gamepad2','switch')}
     ${btn('home','Save and return to title','Home','secondary')}</div>`)
   action('resume',close);action('home',home);action('prefs',preferences)
-  action('feedback',()=>feedback(settings));action('shareGame',()=>shareLink(toast))
+  action('arcade',arcade)
   action('notes',journal);action('mail',inbox);action('album',postcards)
 }
 function preferences(){
@@ -143,12 +164,10 @@ function preferences(){
     ${playing?toggle('zoom','Closer camera','Target',p.close)+btn('edit','Edit character','Pencil','switch'):''}
     ${btn('guide','How to play','CircleHelp','switch')}
     ${playing?btn('replay','Replay arrival','RotateCcw','switch'):''}
-    ${!isInstalled()?btn('add','Install game','Smartphone','switch'):''}
+    ${!offline&&!isInstalled()?btn('add','Install game','Smartphone','switch'):''}
     ${toggle('instant','Instant dialogue','MessageCircle',!!opts.instant)}
     ${btn('privacy','Terms & privacy','BookOpen','switch')}
-    ${playing?'':btn('shareGame','Share game link','Send','switch')}
     ${btn('resume',playing?'Back':'Done','Check')}</div>`,back)
-  action('shareGame',()=>shareLink(toast))
   for(const key of ['musicVolume','sfxVolume']){
     const slider=$('#'+key)
     slider.oninput=()=>{
@@ -169,10 +188,9 @@ function designer(edit){
   const swatch=(key,list)=>`<div class="spread"><b>${key==='hair'?'Hair':'Skin'}</b><div class="swatches">${list.map(([c,title],i)=>btn(key+i,'<i style="background:'+c+'"></i>','','','aria-label="'+title+' '+key+'"')).join('')}</div></div>`
   game.innerHTML=`<section class="setup hero-editor" aria-labelledby="editor-title">
     <div class="header"><div><div class="kicker">Lindenhaven University</div><h2 id="editor-title">${edit?'Edit your hero':'Create your hero'}</h2></div>${circle('cancel','X','Back')}</div>
-    <label class="hero-field hero-name">${I('Pencil',20)}<span>Hero nickname</span>
-      <input id="name" maxlength="20" value="${esc(preview.name)}" placeholder="Alex" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" dir="auto">
+    <label class="hero-field hero-name">${I('Pencil',20)}<span>Hero name</span>
+      <select id="name">${heroNames.map(v=>'<option '+(v===preview.name?'selected':'')+'>'+v+'</option>').join('')}</select>
     </label>
-    <div class="hero-done"><small>Use a made-up name. It stays here.</small>${btn('nameDone','Done','Check')}</div>
     ${edit?'':`<label class="hero-field">${I('BookOpen',21)}<span>Research field</span>
       <select id="field">${Object.keys(fields).map(f=>'<option '+(f===preview.field?'selected':'')+'>'+f+'</option>').join('')}</select>
     </label>`}
@@ -184,39 +202,6 @@ function designer(edit){
     <div class="hero-go">${btn('ready',edit?'Save changes':'Arrive on campus','GraduationCap')}</div>
   </section>`
 
-  // iOS can pan the visual viewport without resizing the canvas. When a
-  // keyboard takes over, give the nickname its own sheet above the keys.
-  const editor=$('.hero-editor'), name=$('#name'), vp=window.visualViewport
-  name.onfocus=()=>{
-    const height=innerHeight
-    function fit(){
-      const visible=vp?.height??innerHeight
-      const typing=Math.max(height,innerHeight)-visible>90
-      editor.classList.toggle('typing',typing)
-      if(!typing)return
-      editor.classList.toggle('shallow',visible<185)
-      editor.style.setProperty('--key-top',((vp?.offsetTop??0)+visible/2)+'px')
-      editor.style.setProperty('--key-height',visible+'px')
-    }
-    vp?.addEventListener('resize',fit)
-    vp?.addEventListener('scroll',fit)
-    window.addEventListener('resize',fit)
-    name.onblur=()=>{
-      vp?.removeEventListener('resize',fit)
-      vp?.removeEventListener('scroll',fit)
-      window.removeEventListener('resize',fit)
-      editor.classList.remove('typing','shallow')
-    }
-    fit()
-    if(!edit&&name.value==='Alex')name.select()
-  }
-  name.onkeydown=e=>{
-    if(!e.isComposing&&(e.key==='Enter'||e.key==='Escape')){
-      e.stopPropagation();e.preventDefault();name.blur()
-    }
-  }
-  $('[data-do=nameDone]').onpointerdown=e=>e.preventDefault()
-  action('nameDone',()=>name.blur())
   function sync(){
     view.dress(preview)
     for(const k of ['man','woman','skin0','skin1','skin2','skin3','hair0','hair1','hair2','hair3']){
@@ -228,18 +213,17 @@ function designer(edit){
   sync()
   action('cancel',()=>edit?start(saved):home())
   action('ready',()=>{
-    preview.name=name.value.trim()||'Alex'
+    preview.name=$('#name').value
     if(!edit)preview.field=$('#field').value
     if(!edit&&saved){
       panel('New game','Replace your save?',`<div class="stack"><p>This replaces ${esc(saved.name)}’s career on this device.</p>${btn('replace','Start new game','Play')}${btn('keep','Keep my save','','secondary')}</div>`)
-      action('replace',()=>start(preview,true));action('keep',close)
-    }else start(preview,!edit)
+      action('replace',()=>start(preview));action('keep',close)
+    }else start(preview)
   })
 }
-function start(data,newCareer=false){
+function start(data){
   close();customizing=false;mode='play';p=saved=data;view.dress(p);save()
   heading=Math.PI;combo=0;cooldown=0;danceUntil=0;near=''
-  if(newCareer)milestone('start')
   hud()
   if(p.arrival&&p.step==='gate'){
     sound.play('arrival')
@@ -291,8 +275,8 @@ function hud(){
 }
 function postcards(){
   panel('Family album · '+chapter(p)+' / 8','Postcards to Pip',`<div class="stack">${album(p)}
-    ${btn('shareGame','Share game link','Send','secondary')}${btn('back','Back','Check')}</div>`,settings)
-  action('back',settings);action('shareGame',()=>shareLink(toast))
+    ${btn('back','Back','Check')}</div>`,settings)
+  action('back',settings)
 }
 function levelCard(i,result=''){
   const next=()=>{close();if(p.ending)ending()}
@@ -315,7 +299,7 @@ function journal(){
   panel('Level '+Math.min(8,chapter(p)+1)+' · '+p.xp+' XP',(p.doctor?'Dr. ':'')+p.name,`<div class="stack">
     <div class="spread"><b>${p.field}</b><span class="tag">Lab funds · ${p.funds}</span></div>
     <div class="grid2">${stats.map(k=>`<div><div class="spread"><span class="line">${I(statIcon[k],17)} ${labels[k]}</span><b>${p[k]}</b></div><div class="bar"><i style="width:${p[k]}%"></i></div></div>`).join('')}</div>
-    <p class="fine">${p.partner?'Dating '+p.partner:'Single'} · ${p.town} · ${Math.floor(p.elapsed/60)} min played</p>
+    <p class="fine">${p.partner?'Dating '+p.partner:'Single'} · ${p.town}</p>
     <div class="list"><b>Experience perks</b>
       <small>${p.xp>=150?'✓':'150 XP ·'} Shorter dash cooldown</small>
       <small>${p.xp>=450?'✓':'450 XP ·'} Wider pickup range</small>
@@ -375,7 +359,7 @@ function story(){
       return btn('pick'+i,`<b>${esc(c.label)}</b><small>${broke?'Need '+(-c.change.funds)+' · You have €'+p.funds:esc(c.help)}</small>`,'','choice'+(i===0&&!c.locked&&!broke?' feature':''),c.locked||broke?'disabled':'')
     }).join('')}</div></div>`)
   const room=['write','cake','revision','viva','mentor','lab'].includes(p.step)
-  const id=room||['email','poster','jobs','date'].includes(p.step)?'hero':target
+  const id=room||['email','parking','moving','poster','jobs','date'].includes(p.step)?'hero':target
   speak(s.speaker,s.text,id)
   if(room)shot.room=p.step
   s.choices.forEach((choice,i)=>action('pick'+i,()=>{
@@ -388,9 +372,7 @@ function choose(choice,n){
   const {old,result}=resolve(p,choice,n)
   close();save();view.dress(p);hud()
   const accepted=count<p.papers.length
-  if(accepted&&count===0)milestone('published')
-  if(old==='viva')milestone('defend')
-  if(p.ending)milestone('finish')
+  if(choice.game)recordStars(choice.game,n)
   const dance=p.danced&&old==='party'
   if(dance)danceUntil=time+2.6
   const completed=chapter(p)>before
@@ -405,11 +387,10 @@ function ending(){
   panel('Dr. '+p.name+' · '+p.town,p.ending,`<div class="stack">${words(p.epilogue+' '+homeLife+' '+reflection)}
     <div class="list"><h3>${p.xp} XP · h-index ${hIndex(p)}</h3>${p.papers.length} papers · ${cites(p)} citations · ${p.badges.length} awards</div>
     ${btn('free','Explore with your crown','Trophy')}
-    ${btn('shareGame','Share game link','Send','secondary')}
-    ${btn('again','Try a different path','RotateCcw','secondary')}
-    ${feedbackButton()}</div>`)
+    ${btn('arcade','Campus arcade','Gamepad2','secondary')}
+    ${btn('again','Try a different path','RotateCcw','secondary')}</div>`)
   speak('Epilogue',p.epilogue+' '+homeLife+' '+reflection)
-  action('feedback',()=>feedback(ending));action('shareGame',()=>shareLink(toast))
+  action('arcade',arcade)
   action('free',()=>{close();view.celebrate()});action('again',()=>designer(false))
 }
 
@@ -463,7 +444,7 @@ function nearest(){
   }
 }
 function advance(dt){
-  time+=dt;p.elapsed+=dt
+  time+=dt
   const dx=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'))
   const dz=Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'))
   let vx=dx+(stick?.vx||0),vz=dz+(stick?.vz||0),auto=false
@@ -612,7 +593,7 @@ function frame(now){
   const dt=Math.max(.001,Math.min(.075,(now-previous)/1000))
   previous=now
   if(document.hidden)return
-  if(active()){advance(dt)}else if(mini&&!document.hidden)p.elapsed+=dt
+  if(active())advance(dt)
   // The paper games own their own animation. Keep the last 3D frame
   // under the frosted glass and give the GPU a rest until play resumes.
   if(mini&&!resized)return

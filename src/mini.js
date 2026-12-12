@@ -1,3 +1,11 @@
+import {papers} from './papers.js'
+import {parking} from './parking.js'
+import {catchGame} from './catch.js'
+import {bounce} from './bounce.js'
+import './papers.css'
+import './parking.css'
+import './catch.css'
+import './bounce.css'
 import {dragon} from './dragon.js'
 import {desk} from './desk.js'
 import {workshop} from './workshop.js'
@@ -7,6 +15,10 @@ import './workshop.css'
 import {btn,I} from './ui.js'
 
 export function challenge(type,ctx){
+  if(type==='read'||type==='publish')return papers(type,ctx)
+  if(type==='parking'||type==='moving')return parking(type,ctx)
+  if(type==='lab'||type==='data')return catchGame(type,ctx)
+  if(type==='inbox')return bounce(ctx)
   if(type==='dragon')return dragon(ctx)
   if(type==='write'||type==='cake')return desk(type,ctx)
   if(type!=='viva')return workshop(type,ctx)

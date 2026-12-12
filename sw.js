@@ -2,7 +2,7 @@
 // exact document and the public installer assets, never API or login traffic.
 const scope = self.registration.scope
 const prefix = 'h-index-hero:' + scope + ':'
-const version = prefix + '1'
+const version = prefix + 'arcade-2'
 const root = new URL('./', scope).href
 const index = new URL('index.html', scope).href
 const files = new Map([
@@ -29,6 +29,7 @@ self.addEventListener('install', event => {
     // One missing icon should not prevent the game from working offline.
     await Promise.allSettled([...files.keys()].map(async key =>
       save(key, await fetch(key, { cache: 'reload', redirect: 'error' }))))
+    if (!(await (await caches.open(version)).match(root))) throw Error('Game download incomplete')
     await self.skipWaiting()
   })())
 })
@@ -44,6 +45,11 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   const { request } = event
+  // Stop retired reporting calls from older tabs controlled by this worker.
+  if (request.method === 'POST' && new URL(request.url).pathname === '/rest/v1/rpc/record_game_count') {
+    event.respondWith(new Response(null, {status: 410}))
+    return
+  }
   const key = request.url === index ? root : request.url
   if (request.method !== 'GET' || !files.has(key) || request.headers.has('range')) return
   // Prefer online updates. Only fall back when offline, never after a server

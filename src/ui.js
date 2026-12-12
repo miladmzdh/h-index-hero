@@ -1,7 +1,7 @@
-import {Play, Settings, Volume2,VolumeX, Smartphone, CircleHelp,GraduationCap, NotebookTabs, X, Footprints,
+import {Gamepad2, ShieldCheck, Play, Settings, Volume2,VolumeX, Smartphone, CircleHelp,GraduationCap, NotebookTabs, X, Footprints,
   Zap, Star, Sparkles, MapPin, Map, Coffee, Heart, Medal, Sun, BookOpen, Check, Compass, Target, Dna, FlaskConical, Microscope, Plus, FileText,
   Clock, CirclePause, Home, Mail, BriefcaseBusiness, Music, Trophy, Users, RotateCcw, Send, PartyPopper, MessageCircle, Pencil, ArrowDownToLine} from 'lucide'
-const icons={Play, Settings, Volume2,VolumeX, Smartphone, CircleHelp,GraduationCap, NotebookTabs, X, Footprints,
+const icons={Gamepad2, ShieldCheck, Play, Settings, Volume2,VolumeX, Smartphone, CircleHelp,GraduationCap, NotebookTabs, X, Footprints,
   Zap, Star, Sparkles, MapPin, Map, Coffee, Heart, Medal, Sun, BookOpen, Check, Compass, Target, Dna, FlaskConical, Microscope, Plus, FileText,
   Clock, CirclePause, Home, Mail, BriefcaseBusiness, Music, Trophy, Users, RotateCcw, Send, PartyPopper, MessageCircle, Pencil, ArrowDownToLine}
 export const I=(name,size=24)=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${name==='Play'?'currentColor':'none'}" stroke="currentColor" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round">${icons[name].map(([tag,attr])=>'<'+tag+' '+Object.entries(attr).map(([k,v])=>k+'="'+v+'"').join(' ')+' />').join('')}</svg>`

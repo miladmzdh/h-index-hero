@@ -197,9 +197,9 @@ test('Both journal routes require a manuscript, cake and dragon before publicati
   for (const journal of [0,1]) {
     let p = play('intro')
     for (const [step,stop,game] of [
-      ['intro','hall'], ['read','library','sort'], ['lab','lab','lab'],
+      ['intro','hall'], ['read','library','read'], ['lab','lab','lab'],
       ['write','library','write'], ['first','press'], ['cake','press','cake'],
-      ['revision','library','dragon'], ['resubmit','press']
+      ['revision','library','dragon'], ['resubmit','press','publish']
     ]) {
       assert.equal(p.step,step)
       assert.equal(goals[step][1],stop)
@@ -260,7 +260,7 @@ test('Each mission has a destination or pickups and the new activities are reach
     }
   }
   for (const step of ['email','poster','mentor','viva']) assert.equal(goals[step][1],'class')
-  assert.deepEqual(games,new Set(['sort','lab','write','cake','dragon','crowd','viva','grant']))
+  assert.deepEqual(games,new Set(['read','lab','write','cake','dragon','publish','parking','crowd','data','viva','moving','grant','inbox']))
 })
 
 test('Every subject gets its own finding and each level has a short note home', () => {

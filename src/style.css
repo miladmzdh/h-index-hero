@@ -132,9 +132,6 @@ p,.body{font-size:17px;line-height:1.36}
 }
 @media(max-width:355px){.pad{width:90px;height:90px}.knob{width:45px;height:45px}.split>.secondary{font-size:15px}.swatches{gap:4px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.ratings{gap:9px;padding-block:4px}
-.ratings .secondary{min-width:0;padding:8px 4px;font-size:clamp(18px,5vw,22px)}
-#ratingStatus:empty{display:none}
 @media(max-width:365px){.hud .kicker{letter-spacing:.3px}}
 @media(max-height:560px) and (orientation:landscape){
  #toast{top:auto;bottom:var(--b);max-width:52vw;font-size:15px}

@@ -5,10 +5,8 @@ const { pathToFileURL } = require('node:url')
 
 const build = pathToFileURL(path.resolve(__dirname, '../dist/index.html')).href
 const saveKey = 'h-index-hero.v1'
-const campaign = ('gate ideas intro read lab write first cake revision resubmit email poster party date study field '+
-    'data third viva jobs move fund mentor last review done').split(' ')
-const workshops = new Set(['read','lab','poster','data','fund','mentor'])
-const milestones = ['start','published','defend','finish']
+const campaign = ('gate ideas intro read lab write first cake revision resubmit email parking poster party date study field '+
+    'data third viva jobs moving move fund mentor last review done').split(' ')
 
 ;(async()=>{
   const browser = await chromium.launch({
@@ -19,7 +17,7 @@ const milestones = ['start','published','defend','finish']
     viewport:{width:393,height:852},hasTouch:true,isMobile:true,deviceScaleFactor:1,serviceWorkers:'block'
   })
   page.setDefaultTimeout(7500)
-  const errors = [], outside = [], snapshots = [], metrics = [], overflow = []
+  const errors = [], outside = [], snapshots = [], overflow = []
   const get = () => page.evaluate(k=>JSON.parse(localStorage.getItem(k)),saveKey)
   const card = page.locator('#popup .card')
   const button = key=>page.locator('[data-do="'+key+'"]')
@@ -36,27 +34,10 @@ const milestones = ['start','published','defend','finish']
     if(layout[1]>layout[0]+1||layout[3]>layout[2]+2)overflow.push([stage,layout])
     assert(layout[1]<=layout[0]+1,'Horizontal overflow '+stage+' '+layout)
   }
-  const tally = async expect=>{
-    const reports = await page.evaluate(()=>window.mockReports.splice(0))
-    for (const r of reports) {
-      assert(r.targetOK, 'Only the count RPC, over HTTPS, without a query string')
-      assert.equal(r.method,'POST')
-      assert.equal(r.keepalive,true)
-      assert.equal(r.credentials,'omit')
-      assert.equal(r.cache,'no-store')
-      assert.equal(r.redirect,'error')
-      assert.equal(r.referrerPolicy,'no-referrer')
-      assert.deepEqual(r.headerKeys,['apikey','content-type'])
-      assert(r.publicKey,'No secret keys')
-      assert.equal(r.type,'application/json')
-      const body = JSON.parse(r.body)
-      assert.deepEqual(Object.keys(body),['metric'])
-      assert.equal(r.body,JSON.stringify({metric:body.metric}))
-      assert.ok(milestones.includes(body.metric))
-      metrics.push(body.metric)
-    }
-    assert.deepEqual(metrics,milestones.slice(0,expect))
-    assert.deepEqual(outside,[])
+  const privatePlay = async()=>{
+    assert.deepEqual(outside,[],'The game tried to contact a server')
+    assert.equal(await page.locator('textarea, [contenteditable=true], input:not([type=checkbox],[type=range],[type=radio])').count(),0)
+    assert.equal(await page.locator('[data-do=feedback], [data-do^=vote], .ratings, #optCounts').count(),0)
   }
   const postcard = async()=>{
     if(!await button('continueLevel').isVisible())return
@@ -81,6 +62,87 @@ const milestones = ['start','published','defend','finish']
     }
     throw Error('Could not solve '+stage+' with help')
   }
+  const papers = async stage=>{
+    const ready=page.locator('.pm-board[aria-busy=false]')
+    const finish=page.locator('[data-paper-finish]')
+    const hint=page.locator('[data-paper-hint]')
+    const pair=page.locator('[data-paper].pm-tip')
+    await ready.waitFor()
+    await checkCard(stage+' match')
+    for(let i=0;i<20;i++){
+      await ready.or(finish).filter({visible:true}).first().waitFor({timeout:15000})
+      if(await finish.isVisible()){
+        assert(i>0,'An unsolved journal cannot be submitted')
+        await finish.tap()
+        return
+      }
+      await hint.tap()
+      assert.equal(await pair.count(),2)
+      await pair.first().tap()
+      await pair.last().tap()
+    }
+    throw Error('Could not match the papers in '+stage)
+  }
+  const parking = async stage=>{
+    const hint=page.locator('[data-pk=hint]')
+    const next=page.locator('[data-pk=next]')
+    const finish=page.locator('[data-pk=finish]')
+    await hint.waitFor()
+    await checkCard(stage)
+    let parks=0
+    for(let i=0;i<40;i++){
+      if(await finish.isVisible()){
+        assert.equal(parks,1,'Both parking lots should have been played')
+        await finish.tap()
+        return
+      }
+      if(await next.isVisible()){
+        parks++
+        await next.tap()
+        continue
+      }
+      await hint.tap()
+      await page.locator('[data-pk=move][data-tip]').tap()
+    }
+    throw Error('Could not clear the parking lot in '+stage)
+  }
+  // Follow rendered game pieces with touch input. No game state is injected.
+  const follow = async stage=>{
+    const inbox=stage==='mentor'
+    const controls=inbox?'bb':'catch'
+    const board=inbox?'.bb-board':'.ct-stage'
+    const piece=inbox?'.bb-ball':'.ct-drop[data-good=true]'
+    const finish=page.locator('[data-'+controls+'=finish]')
+    const mode=stage==='data'?'start':'easy'
+    await page.locator('[data-'+controls+'='+mode+']').tap()
+    await checkCard(stage+' arcade')
+    if(stage==='lab'){
+      await page.locator('[data-catch=pause]').tap()
+      await page.locator('[data-catch=resume]').tap()
+    }
+    const deadline=Date.now()+95000
+    let taps=0
+    while(Date.now()<deadline){
+      if(await finish.isVisible()){
+        assert(taps>0,'Expected at least one move in '+stage)
+        await finish.tap()
+        return
+      }
+      const point=await page.evaluate(([board,piece])=>{
+        const area=document.querySelector(board)?.getBoundingClientRect()
+        const target=document.querySelector(piece)?.getBoundingClientRect()
+        if(!area?.width||!target?.width)return null
+        const x=Math.min(area.right-3,Math.max(area.left+3,target.x+target.width/2))
+        return [x,area.y+area.height*.75]
+      },[board,piece])
+      if(point){
+        await page.touchscreen.tap(...point)
+        taps++
+      }
+      await page.waitForTimeout(100)
+    }
+    throw Error('Did not finish '+stage+' after '+taps+' moves')
+  }
   const write = async()=>{
     const hint = page.locator('[data-hint]')
     await hint.waitFor()
@@ -101,31 +163,27 @@ const milestones = ['start','published','defend','finish']
         assert(await button('answer0').isDisabled())
         assert((await card.locator('[role=status]').innerText()).length>0)
         assert.equal((await get()).step,'viva')
-        await tally(2)
+        await privatePlay()
       }
       await tap(answer)
     }
   }
   try {
     page.on('pageerror',err=>{errors.push(err.message);console.error(err.message,err.stack?.slice(0,260))})
-    // Block real HTTP traffic even if counting changes to a beacon or XHR.
+    // Nothing may leave the offline build. Capture only the kind of attempt,
+    // including keepalive requests that can outlive a page or bypass routing.
     await page.context().route(/^https?:\/\//i,r=>{
       outside.push(r.request().resourceType())
       return r.abort()
     })
+    await page.context().routeWebSocket(/.*/,socket=>{
+      outside.push('WebSocket')
+      return socket.close()
+    })
+    await page.exposeFunction('unexpectedNetwork',kind=>{outside.push(kind)})
     await page.addInitScript(()=>{
-      window.mockReports=[]
-      window.fetch=async (input,init={})=>{
-        const url = new URL(input?.url||input,location.href)
-        const headers = new Headers(init.headers)
-        window.mockReports.push({
-          targetOK:/^https:\/\/[a-z\d]{20}\.supabase\.co\/rest\/v1\/rpc\/record_game_count$/.test(url.href),
-          method:init.method,keepalive:init.keepalive,credentials:init.credentials,cache:init.cache,
-          redirect:init.redirect,referrerPolicy:init.referrerPolicy,headerKeys:[...headers.keys()].sort(),
-          publicKey:headers.get('apikey')?.startsWith('sb_publishable_'),type:headers.get('content-type'),body:init.body
-        })
-        return new Response(null,{status:204})
-      }
+      window.fetch=async()=>{await window.unexpectedNetwork('fetch');throw Error('Network access during gameplay')}
+      navigator.sendBeacon=()=>{void window.unexpectedNetwork('beacon');return false}
       window.draw=false
       for(const k of ['drawElements','drawArrays','drawArraysInstanced','drawElementsInstanced','clear']){
         const original=WebGL2RenderingContext.prototype[k]
@@ -137,6 +195,8 @@ const milestones = ['start','published','defend','finish']
     await tap('instant')
     await tap('resume')
     await tap('play')
+    await privatePlay()
+    assert.equal(await card.locator('input[type=checkbox]').count(),2)
     assert(await button('accept').isDisabled())
     await tap('terms')
     await tap('back')
@@ -148,17 +208,18 @@ const milestones = ['start','published','defend','finish']
     await page.locator('#privacy').check()
     assert(await button('accept').isEnabled())
     await tap('accept')
-    await page.locator('#name').fill('Pat')
+    await page.locator('select#name').selectOption({label:'Alex'})
     await page.locator('#field').selectOption({label:'Linguistics'})
     await tap('woman')
-    await tally(0)
+    await privatePlay()
     await tap('ready')
-    await tally(1)
+    await privatePlay()
     assert.match(await card.innerText(),/Doodlebrook/)
     await tap('skipIntro')
     assert(!(await get()).arrival)
     await postcard()
     await tap('pause')
+    await privatePlay()
     await tap('mail')
     assert.match(await card.innerText(),/Pip/)
     await tap('mail0')
@@ -168,8 +229,7 @@ const milestones = ['start','published','defend','finish']
       const save = await get()
       console.log(index,stage,save.papers.length+' papers',save.town)
       assert.equal(save.step,stage)
-      const expect = stage==='done'?4:save.doctor?3:save.papers.length?2:1
-      await tally(expect)
+      await privatePlay()
       if(stage==='done')break
       if(['ideas','field'].includes(stage)){
         const n = stage==='ideas'?3:4
@@ -192,8 +252,8 @@ const milestones = ['start','published','defend','finish']
         assert.equal(restored.step,stage)
         assert.deepEqual(restored.papers,save.papers)
         assert.deepEqual(restored.badges,save.badges)
-        await tally(2)
-        console.log('Reload restored publication without recounting')
+        await privatePlay()
+        console.log('Reload restored publication offline')
       }
       await tap('goal')
       await button('pick0').waitFor({timeout:26000})
@@ -202,7 +262,10 @@ const milestones = ['start','published','defend','finish']
       await checkCard(stage)
       if(['gate','intro','date','move','review'].includes(stage))await capture(stage)
       await tap('pick0')
-      if(workshops.has(stage))await workshop(stage)
+      if(['read','resubmit'].includes(stage))await papers(stage)
+      if(['parking','moving'].includes(stage))await parking(stage)
+      if(['lab','data','mentor'].includes(stage))await follow(stage)
+      if(['poster','fund'].includes(stage))await workshop(stage)
       if(stage==='write')await write()
       if(stage==='cake')await tap('bite')
       if(stage==='revision'){
@@ -215,7 +278,7 @@ const milestones = ['start','published','defend','finish']
       await page.waitForFunction(([k,s])=>JSON.parse(localStorage.getItem(k)).step!==s,[saveKey,stage],{timeout:6500})
     }
     const end=await get()
-    assert.equal(end.name,'Pat')
+    assert.equal(end.name,'Alex')
     assert.equal(end.woman,true)
     assert.equal(end.field,'Linguistics')
     assert.equal(end.papers.length,4)
@@ -223,15 +286,12 @@ const milestones = ['start','published','defend','finish']
     assert.equal(end.ending,'Industry scientist')
     assert.equal(end.doctor,true)
     assert.equal(end.step,'done')
-    for(const badge of ['First draft','Piece of cake','Ink tamer','Dr. Pat'])assert(end.badges.includes(badge))
-    assert.doesNotMatch(JSON.stringify(end),/"(?:id|uid|uuid|visitorId|playerId|run|sessionId|deviceId|email|feedbackId|tallies|sharedCounts|countedVote)":/i)
+    for(const badge of ['First draft','Piece of cake','Ink tamer','Dr. Alex'])assert(end.badges.includes(badge))
+    const storage=await page.evaluate(()=>Object.values(localStorage).join('\n'))
+    assert.doesNotMatch(storage,/"(?:id|uid|uuid|visitorId|playerId|run|sessionId|deviceId|email|feedbackId|tallies|sharedCounts|countedVote|voted|elapsed)":/i)
     assert.equal(snapshots.length,8,'One postcard is earned for every level')
     await capture('ending')
-    await tap('feedback')
-    assert(await button('send').isDisabled())
-    await tap('voteYes')
-    assert(await button('send').isEnabled())
-    await tap('back')
+    await privatePlay()
     await tap('free')
     await tap('pause')
     await tap('album')
@@ -247,13 +307,22 @@ const milestones = ['start','published','defend','finish']
     await tap('play')
     await tap('goal')
     await button('again').waitFor({timeout:26000})
-    await tally(4)
+    await privatePlay()
+    await tap('free')
+    await tap('pause')
+    await tap('prefs')
+    await tap('privacy')
+    await tap('wipe')
+    await Promise.all([page.waitForNavigation(),tap('wipeNow')])
+    await button('play').waitFor()
+    assert.equal(await page.evaluate(()=>localStorage.length),0)
+    await privatePlay()
     assert.deepEqual(errors,[])
     console.log('Postcards',snapshots.length)
     console.log('Cards needing vertical scroll',overflow)
-    console.log('PASS full mobile career, save reload, revisit and mock counts',metrics)
+    console.log('PASS full mobile career, reload, revisit and wipe with zero network attempts')
   } catch(err) {
-    console.error(err,'metrics',metrics,'outside',outside,'errors',errors,'overflow',overflow)
+    console.error(err,'outside',outside,'errors',errors,'overflow',overflow)
     console.error('stage',(await get().catch(()=>null))?.step,await page.locator('#popup').innerText().catch(()=>'No popup'))
     await capture('failure').catch(()=>{})
     process.exitCode=1

@@ -36,6 +36,9 @@ test('Both spawns, all stops and every collectible connect in both directions', 
   const postdoc = fresh({ field: 'Biology' })
   postdoc.step = 'jobs'
   resolve(postdoc, sceneFor(postdoc).choices[0])
+  assert.equal(postdoc.step, 'moving')
+  assert.equal(postdoc.town, 'Lindenhaven')
+  resolve(postdoc, sceneFor(postdoc).choices[0], 3)
   assert.equal(postdoc.town, 'Northport')
   const locations = Object.entries({ arrival: newcomer.pos, northport: postdoc.pos, ...stops })
   for (const [step, points] of Object.entries(samples)) {

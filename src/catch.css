@@ -1,0 +1,126 @@
+#popup .ct-card {
+  --room:calc(100dvh - var(--t) - var(--b));
+  width:min(440px,100%); background:#fff9e9; padding:16px 16px 22px;
+}
+#popup .ct-card .header { margin:0 0 7px }
+#popup .ct-card h2 { font-size:clamp(23px,6.6vw,32px) }
+.ct-play { display:grid; gap:9px; align-items:center }
+.ct-rules,.ct-footer,.ct-charge,.ct-rules div,.ct-charge span,.ct-award {
+  display:flex; align-items:center; gap:6px; justify-content:space-between;
+}
+.ct-rules svg { width:35px; height:37px }
+.ct-rules div { gap:3px; font-size:16px }
+.ct-score { font:400 19px "Lilita One",sans-serif; border-radius:17px; padding:6px 11px; background:#deeddf; color:#235c52; white-space:nowrap }
+.ct-notes { font-size:16px; font-weight:900; text-align:center; line-height:1.25; color:#335362 }
+.ct-footer { gap:10px }
+.ct-footer button { flex:1; padding:8px; min-height:48px }
+.ct-footer .primary { font-size:20px }
+.ct-charge { flex:1; justify-content:flex-start; font-size:16px; gap:9px }
+.ct-charge + button { flex:0 0 auto; padding:7px 14px; min-width:78px }
+.ct-charge i { width:12px; height:14px; border-radius:4px; background:#d9d4c3 }
+.ct-charge i.lit { background:#218279 }
+.ct-charge span { gap:3px }
+.ct-charge svg { width:29px; height:30px }
+.ct-stage {
+  position:relative; isolation:isolate; justify-self:center;
+  width:min(100%,calc(var(--room) - 241px)); min-width:min(100%,229px);
+  aspect-ratio:1/1.09; max-height:calc(var(--room) - 241px);
+  border-radius:18px; border:2px solid #41626b; overflow:hidden;
+  background:linear-gradient(#c0dfde,#e5eee1 40%,#f8f4d9 90%,#ceae86 90%);
+  touch-action:none; cursor:ew-resize; -webkit-user-select:none; user-select:none;
+}
+.ct-stage * { pointer-events:none }
+.ct-stage:focus { outline:none }
+.ct-stage:focus-visible { box-shadow:0 0 0 3px #34867e }
+.ct-lanes,.ct-overlay,.ct-pieces { position:absolute; inset:0 }
+.ct-lanes {
+  background:linear-gradient(90deg,transparent 99%,#4e77771a 99%) repeat-x 0 0/20% 90%,
+    radial-gradient(#39514e16 1px, transparent 1.5px) 2px 3px/18px 18px;
+}
+.ct-lanes:after {
+  content:""; position:absolute; top:90%; inset-inline:0; height:4%;
+  background:#f4d2a6; border-block:2px solid #956f54;
+}
+.ct-machine { position:absolute; top:0; width:100%; height:21%; display:flex; justify-content:center }
+.ct-machine svg { width:100%; height:100% }
+.ct-drop,.ct-cart,.ct-bubble { position:absolute; transform:translate(-50%,-50%) }
+.ct-drop { width:13.6%; height:14%; transform-origin:0 0 }
+.ct-drop svg,.ct-cart svg { width:100%; height:100%; filter:drop-shadow(0 2px 0 #31485829) }
+.ct-cart { top:88%; left:50%; width:24%; height:17%; transform-origin:0 0 }
+.ct-powered .ct-cart:before {
+  content:""; position:absolute; inset:-5% -77% 42%;
+  border-radius:50%; border:3px dashed #278678; background:#6dcfb854;
+}
+.ct-bubble {
+  white-space:nowrap; text-align:center; top:67%; padding:2px 8px; border-radius:16px;
+  color:#fff; background:#23685b; font:400 19px "Lilita One",sans-serif;
+}
+.ct-bubble.ct-oops { background:#91462d }
+.ct-overlay { display:grid; place-items:center; cursor:default }
+.ct-demo { width:100%; margin-top:11%; display:grid; text-align:center; gap:24px; color:#254a51 }
+.ct-demo div { display:flex; justify-content:space-around; gap:4% }
+.ct-demo svg { width:17%; transform:rotate(-8deg) }
+.ct-demo svg:nth-child(2) { transform:rotate(11deg) translateY(-18%) }
+.ct-demo strong { font:400 clamp(18px,5vw,23px)/1.13 "Lilita One",sans-serif; padding:0 6px }
+.ct-demo span { font-size:29px; letter-spacing:2px; line-height:.9; font-weight:900; color:var(--sea) }
+.ct-ticket {
+  margin-top:6%; width:76%; padding:14px 6px; border-radius:18px; text-align:center;
+  background:#fffaf0; border:2px solid #25434a; box-shadow:0 3px #25434a;
+  display:grid; justify-items:center; gap:5px;
+  font:400 clamp(21px,6vw,29px)/1.1 "Lilita One",sans-serif;
+}
+.ct-award { justify-content:center }
+.ct-award svg { width:33px; height:33px }
+.ct-ticket small { font:900 15px/1.2 Nunito,sans-serif }
+@media (max-width:365px),(max-height:620px){
+  #popup .ct-card { padding:11px 11px 16px }
+  #popup .ct-card .header { margin-bottom:3px }
+  #popup .ct-card h2 { font-size:22px }
+  .ct-play { gap:7px }
+  .ct-notes,.ct-rules div,.ct-charge { font-size:14px }
+  .ct-score { font-size:17px; padding:5px 8px }
+  .ct-rules svg { width:30px; height:33px }
+  .ct-demo { gap:17px }
+  .ct-charge { gap:6px }
+  .ct-charge i { width:9px }
+  .ct-stage { width:min(100%,calc(var(--room) - 216px)); min-height:188px; max-height:calc(var(--room) - 216px) }
+}
+@media (min-width:430px) and (max-height:560px){
+  #popup .ct-card {
+    display:grid; grid-template-columns: minmax(0,1fr) min(51%,calc(var(--room) - 49px));
+    grid-template-rows:auto 1fr auto auto; align-items:center; gap:6px 12px;
+    width:min(750px,100%);
+  }
+  .ct-play { display:contents }
+  .ct-stage { grid-area:1/2/5/3; width:100%; min-width:0; max-height:calc(var(--room) - 49px) }
+  .ct-card .header { gap:4px }
+  .ct-card .kicker { font-size:11px }
+  .ct-rules { flex-wrap:wrap; justify-content:space-around }
+  .ct-footer { gap:5px }
+  .ct-footer button { font-size:15px; padding:6px }
+  .ct-footer .primary { font-size:17px }
+  .ct-charge { flex-wrap:wrap; justify-content:center; gap:4px }
+  .ct-charge + button { padding:6px; min-width:61px }
+  .ct-demo { gap:10px }
+  .ct-ticket { padding:8px 4px; gap:3px }
+  .ct-award svg { width:28px; height:28px }
+}
+@media (max-height:400px) {
+  .ct-demo strong,.ct-ticket { font-size:17px }
+  .ct-ticket small { font-size:13px }
+  .ct-demo span { font-size:22px }
+  .ct-stage { aspect-ratio:1 }
+}
+
+@media (min-width:430px) and (max-width:547px) and (max-height:560px){
+  #popup .ct-card { padding:8px 10px 12px; gap:4px 8px; grid-template-columns:minmax(0,1fr) min(51%,calc(var(--room) - 37px)) }
+  .ct-card .kicker { display:none }
+  #popup .ct-card h2 { font-size:19px }
+  .ct-rules { gap:3px }
+  .ct-rules svg { width:27px; height:27px }
+  .ct-rules div { font-size:13px }
+  .ct-footer button { min-height:44px }
+  .ct-charge { font-size:14px }
+  .ct-score { font-size:15px; padding:4px 7px }
+  .ct-notes { font-size:13px }
+}

@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "vite build",
+    "build": "node scripts/pages.mjs",
     "preview": "vite preview",
     "test": "node --test tests/*.test.js",
-    "pages": "node scripts/pages.mjs"
+    "pages": "node scripts/pages.mjs --publish"
   },
   "dependencies": {
     "@fontsource/lilita-one": "^5.3.1",

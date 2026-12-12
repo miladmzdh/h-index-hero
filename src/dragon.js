@@ -104,7 +104,7 @@ export function moveFlight(s,dt) {
 const sides=draw=>['','scale(-1 1)'].map(t=>'<g transform="'+t+'">'+draw+'</g>').join('')
 
 // The dragon follows the plane with its eyes and warms up to the paper.
-const reviewer = `
+export const reviewer = `
   <g transform="translate(180 0)" stroke="#423355" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
     <path d="M37 87 Q82 68 89 92 T107 82 Q103 62 124 64 Q114 69 119 83 C125 111 91 119 80 103 Q68 90 44 108Z" fill="#706193"/>
     <path d="M77 81l10 -7 -1 11 M94 91l7-9 5 7 M109 67l-5-8 9 2" fill="#e1a960"/>
@@ -154,7 +154,7 @@ const reviewer = `
     `)}
   </g>`
 
-const airplane = `
+export const airplane = `
   <path d="M0 -23 L-17 13 L-4 11 L0 19 L6 11 L18 14Z" fill="#fef9eb" stroke="#1b4c52" stroke-width="3" stroke-linejoin="round"/>
   <path d="M0 -20L-4 10L0 17L6 10Z" fill="#3c9f96"/>
   <path d="M0 -20V17L6 10Z" fill="#246971"/>

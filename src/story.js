@@ -36,21 +36,21 @@ export const lessons=[
 ]
 export const goals={
   gate:[0,'gate','Meet Greta'],ideas:[0,null,'Catch the gold sparks'],
-  intro:[1,'hall','Meet your supervisor'],read:[1,'library','Find earlier studies'],lab:[1,'lab','Test your idea'],
+  intro:[1,'hall','Meet your supervisor'],read:[1,'library','Match the papers'],lab:[1,'lab','Test your idea'],
   write:[1,'library','Write your paper'],first:[1,'press','Send your paper'],cake:[1,'press','Meet Reviewer 1'],
-  revision:[1,'library','Answer Reviewer 2'],resubmit:[1,'press','Publish paper one'],
-  email:[2,'class','Ask to give a talk'],poster:[2,'class','Share paper two'],party:[2,'cafe','Join the party'],
+  revision:[1,'library','Answer Reviewer 2'],resubmit:[1,'press','Build a journal issue'],
+  email:[2,'class','Ask to give a talk'],parking:[2,'gate','Free the conference car'],poster:[2,'class','Share paper two'],party:[2,'cafe','Join the party'],
   date:[2,'pier','Take the evening off'],study:[3,'lab','Plan a second test'],field:[3,null,'Gather samples'],
   data:[3,'library','Check your results'],third:[3,'press','Publish paper three'],
-  viva:[4,'class','Explain your thesis'],jobs:[5,'pier','Compare two jobs'],move:[5,'gate','Settle in at Northport'],
-  stay:[5,'cafe','Plan your weekend'],fund:[6,'council','Find lab funding'],mentor:[6,'class','Teach your class'],
+  viva:[4,'class','Explain your thesis'],jobs:[5,'pier','Compare two jobs'],moving:[5,'gate','Free the moving van'],move:[5,'gate','Settle in at Northport'],
+  stay:[5,'cafe','Plan your weekend'],fund:[6,'council','Find lab funding'],mentor:[6,'class','Clear your inbox'],
   last:[6,'press','Give your team credit'],review:[7,'hall','Choose your future'],done:[8,'hall','Revisit your ending']
 }
 export function fresh(profile={}){
   return {
     version:1,name:'Alex',woman:false,hair:0,skin:0,field:'Urban studies',...profile,
     step:'gate',pos:[0,11.45],town:'Lindenhaven',papers:[],rep:24,joy:65,life:66,bonds:15,
-    xp:0,funds:600,badges:[],diary:[],visits:{},elapsed:0,partner:'',quality:0,collected:[],
+    xp:0,funds:600,badges:[],diary:[],visits:{},partner:'',quality:0,collected:[],
     close:false,doctor:false,ending:''
   }
 }
@@ -118,11 +118,11 @@ export function sceneFor(p){
     c('Share my plan','Others can repeat the test and cite your work.','read',{rep:5},'Your plan is up. Time to look for clues.',s=>s.open=true),
     c('Ask the team for ideas','More friends, more messages.','read',{bonds:12,life:-4},'Mika sent 38 messages. One is a clue.',s=>s.team=true))
   case 'read':return scene('Noor · Library','Has anyone tried this?',
-    '“Check what other researchers found first. Your supervisor sent 40 books. I hid 35.”',
-    skill('Sort the books','Sort from shortest to tallest.','lab','sort',()=>'Reading list ready. Off to the lab!'))
+    '“Your supervisor said to read a few papers. Then the ceiling opened. Group similar studies to see what we know.”',
+    skill('Rescue the reading list','Swap neighbours. Line up 3 matching papers.','lab','read',(_,n)=>n===3?'You found three papers that cite each other in a circle.':'We found a clue! Take it to the lab.'))
   case 'lab':return scene('Mika · Lab','A fair test',
-    '“I saved crumbs in two flasks. Check the weight of each one. Last time I weighed my thumb.”',
-    skill('Balance the scales','Pick two weights to match each flask.','write','lab',(_,n)=>n===3?'Both samples checked, down to the last crumb.':'The measurements are in your notebook.'))
+    '“We need biscuit samples. Someone used our lab for a bath toy experiment. I have a bad feeling about this.”',
+    skill('Catch the samples','Save the jars. Dodge the ducks.','write','lab',(_,n)=>n===3?'Excellent. The ducks have filed a complaint.':'Samples saved. Now explain what you found.'))
   case 'write':return scene('Noor · Library','A blank page',
     '“'+findings[p.field]+' Tell Pip what you asked, tried and found.”',
     skill('Write the paper','Guide your pen through 1, 2 and 3.','first','write',(s,n)=>{
@@ -146,17 +146,28 @@ export function sceneFor(p){
       return n===3?'Every comment answered. The dragon purrs.':'You fixed a mistake and sent the evidence.'
     }))
   case 'resubmit':return scene('Dr. Quist · Journal','Accepted!',
-    '“Your answers won them over. We’ll print ‘'+title+'’ after one last check for paw prints.”',
-    c('Publish paper one','When another paper mentions yours, that’s a citation.','email',{},'Your first citation! Your h-index is 1.',paper(p.reject?'Journal of Solid Work':'Diamond OA',Number(!!p.open)+Number(!!p.reject))))
+    '“Your paper is in! Now the printer has mixed it up with 45 others. Help us put the journal together.”',
+    skill('Run the printing press','Make matches and chain them to upgrade the journal.','email','publish',(s,n)=>{
+      const bonus=Number(!!p.open)+Number(!!p.reject)+Math.floor(n/3)
+      publish(s,p.reject?'Journal of Solid Work':'Diamond OA',bonus)
+      if(n===3)record(s,'Editor in chief')
+      return 'Paper one is out! Someone mentioned your work. That’s a citation.'
+    }))
   case 'email':return scene('Felix · Conference','One talk left',
     '“We’re planning a meeting for researchers. Tell me why we should hear about ‘'+title+'’.”',
     ...[true,false].map(personal=>{
       const odds=personal?Math.min(95,50+Math.floor(p.bonds/2)):25
-      return c(personal?'Write a personal email':'Send the usual email',odds+'% chance of a talk. Otherwise, a poster.','poster',personal?{life:-4}:{life:5,rep:-2},'',s=>{
+      return c(personal?'Write a personal email':'Send the usual email',odds+'% chance of a talk. Otherwise, a poster.','parking',personal?{life:-4}:{life:5,rep:-2},'',s=>{
         s.talk=Math.random()*100<odds
         if(!s.talk)record(s,'Poster resilience')
         return s.talk?'You got the talk!':'No talk this time. You can show a poster.'
       })
+    }))
+  case 'parking':return scene('Greta · Campus gate','Peer parking',
+    '“The conference starts soon. The dean parked across the exit. Apparently parking is beneath a professor.”',
+    skill('Free the conference car','Slide the other vehicles out of its way.','poster','parking',(s,n)=>{
+      if(n===3){record(s,'Professor of parking');apply(s,{joy:5})}
+      return n===3?'Early enough to get the only working microphone.':'You made it! The dean is still looking for a space.'
     }))
   case 'poster':return scene('Felix · Conference',p.talk?'The shortest talk':'The poster table',
     p.talk?'“You get three minutes for a whole year of research. I brought a gong.”':'“Your poster is next to the cinnamon buns. You’ve got the biggest crowd here.”',
@@ -178,8 +189,8 @@ export function sceneFor(p){
     c('Join their team','Share the work. Gather 4 samples.','field',{bonds:10,joy:5},'Your new teammates take two samples.',s=>{s.team=true}),
     c('Run my own test','Gather 6 samples for an extra citation.','field',{rep:8,life:-6},'A fresh test takes more time.',s=>{s.team=false;s.quality+=3}))
   case 'data':return scene('Noor · Library','A suspicious chart',
-    '“This chart says we started work in 1908. Someone mixed up the labels.”',
-    skill('Fix the chart','Sort from shortest to tallest.','third','sort',()=>'One wrong label changed the whole story.'),
+    '“This graph says our picnic started in 1908. The printer mixed up our results with the university archives.”',
+    skill('Save the results','Catch the charts. Let the junk fall.','third','data',()=>'Picnic length corrected from 118 years to 25 minutes.'),
     c('Hire a data expert','Spend lab funds to get some sleep.','third',{funds:-400,life:8},'The dates make sense again.',s=>{s.quality+=2}))
   case 'third':return scene('Dr. Quist · Journal','Paper three',
     '“Your test got the same result! We can print it now. Should everyone get a free copy?”',
@@ -193,8 +204,15 @@ export function sceneFor(p){
     }))
   case 'jobs':return scene('Harbour · Two offers','Stay or move?',
     'Your PhD is done. So is your job! Two labs make offers. '+(p.partner?p.partner+' hopes you’ll stay.':'Your friends saved you a seat at the café.'),
-    c('Move to Northport','A bigger lab budget, far from home.','move',{funds:1400,rep:7,life:-10},'Welcome to snowy Northport!',s=>{s.town='Northport';s.pos=[0,12];record(s,'Northern lights')}),
+    c('Move to Northport','A bigger lab budget, far from home.','moving',{funds:1400,rep:7,life:-10},'You packed 37 boxes of books and one sock.'),
     c('Stay in Lindenhaven','A shorter job near your friends.','stay',{bonds:12,life:9},'The café saved you a seat.'))
+  case 'moving':return scene('Greta · Campus gate','One last obstacle',
+    '“The moving van is ready. So are six other professors with exactly the same moving date.”',
+    skill('Get the van out','Clear a path to the exit. Next stop, Northport!','move','moving',(s,n)=>{
+      s.town='Northport';s.pos=[0,12];record(s,'Northern lights')
+      if(n===3)apply(s,{life:5})
+      return 'Welcome to snowy Northport! You left your coat in box 37.'
+    }))
   case 'move':return scene('Greta · Northport','One moving grant',
     '“'+partnerName(p)+(cityLove(p)?' can’t leave work back home.':' can visit by train.')+' Your grant covers visits or a microscope. Which one?”',
     c('Buy train tickets','Make time for '+(p.partner||'your friends')+'.','fund',{funds:-600,bonds:15,joy:8},'A train ticket and a promise.'),
@@ -211,9 +229,13 @@ export function sceneFor(p){
       return 'Good plan, no funds. Time to teach.'
     }),
     c('Join a funded team','A smaller grant. You write the reports.','mentor',{life:-12,funds:500},'Funded! You have 47 new emails.',s=>s.grant=true))
-  case 'mentor':return scene('Tobias · Meeting house','A forest of hands',
-    '“You told us to ask questions. We have 36. How many can you answer before lunch?”',
-    skill('Teach the class','Turn the pieces to reach your students.','last','crowd',(s,n)=>{s.teach=n;apply(s,{bonds:n*4});return n+' teaching stars. Time for lunch!'}))
+  case 'mentor':return scene('Tobias · Meeting house','The reply-all disaster',
+    '“One student emailed the class to ask when the exam is. Everyone replied ‘I don’t know’. Now we can’t find the timetable!”',
+    skill('Rescue the lesson','Bounce the ball off your eraser to clear the emails.','last','inbox',(s,n)=>{
+      s.teach=n;apply(s,{bonds:n*4})
+      if(n===3)record(s,'Inbox zero')
+      return 'The exam is on Friday. The class sends 36 thank-you emails.'
+    }))
   case 'last':return scene('Dr. Quist · Journal','Who goes first?',
     'Your student wrote ‘'+title+'’ with you. The dean picked the font. Who gets first place on the paper?',
     c('Put the student first','Reward their hard work.','review',{bonds:15,rep:8,cites:1},'Your student calls home to share the news.',paper('Transactions',2)),
