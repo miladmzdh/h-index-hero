@@ -26,8 +26,8 @@ jobs:
         run: |
           set -euo pipefail
           file=h-index-hero-offline.zip
-          gh api -H 'Accept: application/vnd.github.raw+json' \
-            "repos/$GITHUB_REPOSITORY/contents/$file?ref=$GITHUB_SHA" > "$file"
+          gh api --jq .content \
+            "repos/$GITHUB_REPOSITORY/contents/$file?ref=$GITHUB_SHA" | base64 --decode > "$file"
           test "$(unzip -Z1 "$file")" = H-Index-Hero.html
           unzip -t "$file"
           digest=$(sha256sum "$file" | cut -d' ' -f1)
