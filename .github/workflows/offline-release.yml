@@ -1,0 +1,41 @@
+name: Publish offline game
+on:
+  push:
+    branches: [main]
+    paths:
+      - h-index-hero-offline.zip
+      - .github/workflows/offline-release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-offline
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Release the checked-in ZIP once per build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          file=h-index-hero-offline.zip
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$GITHUB_REPOSITORY/contents/$file?ref=$GITHUB_SHA" > "$file"
+          test "$(unzip -Z1 "$file")" = H-Index-Hero.html
+          unzip -t "$file"
+          digest=$(sha256sum "$file" | cut -d' ' -f1)
+          tag="offline-${digest:0:12}"
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists. Preserving its download count."
+            exit 0
+          fi
+          gh release create "$tag" "$file" -R "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --latest --title "H-Index Hero · Offline edition" \
+            --notes "For adults to download. Extract the ZIP and open H-Index-Hero.html in a WebGL 2 browser. The game makes no network requests during offline play. SHA-256 of the ZIP is $digest."
