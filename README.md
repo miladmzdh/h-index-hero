@@ -2,7 +2,15 @@
 
 A 3D academic career game in a northern harbour town. Arrive in Lindenhaven with a questionable permit, earn a doctorate, and decide what to do with it. [The original design](docs/STORY_AND_DESIGN.md) is a longer vision. This first playable campaign condenses it into short encounters with five possible careers.
 
+![The title screen with the university, the researcher and Juno](docs/title.jpg)
+
 ## Play on a phone
+
+<p>
+  <img src="docs/phone.jpg" width="31%" alt="Mobile title screen">
+  <img src="docs/hero.jpg" width="31%" alt="Creating a researcher">
+  <img src="docs/campus.jpg" width="31%" alt="The campus with touch controls">
+</p>
 
 Open the hosted game in Safari on iPhone or Chrome on Android and choose **Install**. If the browser offers no install prompt, use **Share → Add to Home Screen** on iPhone or **Menu → Install app** on Android. Open the installed icon online once. A private deployment may ask for sign-in. A secure origin is needed for the offline cache and browser installation.
 
