@@ -447,14 +447,21 @@ export function makeActor(kind='hero', {woman=false, skin=0, hair=0}={}) {
   root.name=kind
   const head=pivot(body,0,1.336,0)
   const eyes=makeHead(head,kind,palette,hero && woman)
+  const lip=pivot(head,0,-.17,.399)
+  const mouth=sculpt(lip)
+  mouth.ball(0x5d292b,0,0,0,.048,.036,.012)
+  mouth.ball(0xef8282,0,-.015,.009,.031,.013,.005)
+  mouth.finish()
   outfit(body,kind,palette)
   const limbs=[makeLimbs(body,1,palette,hero),makeLimbs(body,-1,palette,hero)]
   const offset = Object.keys(styles).indexOf(kind)*1.31
   const height = ({prof:1.04,greta:.96,mika:.99,noor:.99,rosa:.96,quist:1.02,sam:1.06,kofi:1.04,student:.925})[kind] || 1
   root.scale.setScalar(height)
   if(hero) root.userData.setHat = headwear(head)
-  root.userData.animate = (time,speed=0,cheer=0) => {
+  root.userData.animate = (time,speed=0,cheer=0,talking=false) => {
     const t=time+offset
+    lip.visible=!!talking
+    lip.scale.y=.25+.75*Math.abs(sin(t*16.5))
     const stride=sin(t*13.8)*speed
     const idle=sin(t*2.95)
     const leap=Math.abs(sin(t*8))*cheer
@@ -477,5 +484,25 @@ export function makeActor(kind='hero', {woman=false, skin=0, hair=0}={}) {
     })
   }
   root.userData.animate(0)
+  return root
+}
+
+// A scuffed leather case, two luggage straps, brass clasps and a rail ticket.
+export function makeCase(){
+  const root=new THREE.Group(),s=sculpt(root,true)
+  const leather=0x9a4227,brass=0xffbc41,dark=0x572a22
+  s.box(leather,0,.298,0,.72,.49,.32,.052)
+  s.box(0xce6840,0,.305,.123,.68,.44,.121,.043)
+  for(const side of [-1,1]){
+    s.box(dark,.225*side,.296,.009,.08,.51,.363,.016)
+    s.box(brass,.225*side,.381,.192,.094,.069,.021,.01)
+    s.box(brass,.225*side,.554,.01,.111,.022,.11,.007)
+    s.ball(dark,side*.26,.066,.028,.05,.05,.079)
+  }
+  s.line(dark,.021,[-.132,.55,0],[-.115,.64,0],[.115,.64,0],[.132,.55,0])
+  s.box(0xffefb8,-.028,.24,.191,.23,.118,.016,.005,-.19)
+  s.box(0x288e8f,-.076,.251,.202,.064,.08,.006,.003,-.19)
+  s.box(0xc14d34,.024,.232,.202,.092,.017,.007,.002,-.19)
+  s.finish().castShadow=false
   return root
 }

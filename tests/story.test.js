@@ -4,6 +4,8 @@ import {
   apply, chapter, cites, fields, fresh, goals, hIndex, needed,
   remaining, resolve, samples, sceneFor
 } from '../src/story.js'
+import {letter} from '../src/inbox.js'
+import {stops} from '../src/map.js'
 
 function reload(p) {
   const saved = JSON.parse(JSON.stringify(p))
@@ -60,6 +62,26 @@ function play(until, { choices = {}, stars = 0, field = 'Urban studies', funds }
 
 const noBudget = { first: 1, revision: 1, date: 4, jobs: 1, stay: 1, last: 1 }
 const soloMove = { party: 2, date: 3, study: 1, jobs: 0, move: 1, last: 1 }
+
+test('Both first-day replies teach spark collection and lead into the chosen subject', () => {
+  const p = fresh({name:'Kim'})
+  const greeting = sceneFor(p)
+  const postcard = letter(p,chapter(p))
+  assert.ok(greeting.speaker.includes(stops[goals.gate[1]][2]))
+  assert.ok(greeting.heading.includes(p.name))
+  assert.match(postcard[0],/Doodlebrook/)
+  assert.doesNotMatch(JSON.stringify([greeting,postcard]),/bank|account|permit|payment|credit card|sign up|log in|€/i)
+  for (const [gate, response] of greeting.choices.entries()) {
+    const arriving = reload(p)
+    resolve(arriving,response)
+    assert.equal(arriving.step,'ideas')
+    assert.ok(greeting.text.includes(needed(arriving)+' gold sparks'))
+    assert.equal(arriving.funds,p.funds)
+    const student = play('intro',{choices:{gate},field:'Physics'})
+    assert.ok(sceneFor(student).text.includes(fields.Physics[0]))
+    assert.ok(student.badges.length)
+  }
+})
 
 for (const [role, plan] of [
   ['Industry scientist', { choices: noBudget }],

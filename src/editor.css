@@ -1,0 +1,164 @@
+/* A single wide writing surface keeps long names and disciplines legible. */
+.setup.hero-editor {
+  --gap: 13px;
+  --side: 22px;
+  --tail: 24px;
+  width: min(45%, 440px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  gap: var(--gap);
+  padding: 18px var(--side) 0;
+  scrollbar-width: thin;
+  scroll-padding: 7px 0 90px;
+  background: linear-gradient(#fffdf1, #fff8df 80%);
+}
+.hero-editor .header { margin: 0 }
+.hero-editor .kicker { font-size: 11px; letter-spacing: 1.3px }
+.hero-field {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.hero-field svg, .hero-field span {
+  position: absolute;
+  pointer-events: none;
+  color: var(--sea);
+}
+.hero-field svg { left: 14px; top: 50%; transform: translateY(-50%) }
+.hero-field span {
+  left: 46px;
+  top: 8px;
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 900;
+}
+.hero-editor .hero-field input, .hero-editor .hero-field select {
+  font-size: 17px;
+  font-weight: 900;
+  height: 56px;
+  border-color: #dbcda8;
+  padding: 20px 10px 3px 44px;
+  text-align: left;
+  background-color: #fffef9;
+}
+.hero-editor .hero-field input:focus, .hero-editor .hero-field select:focus {
+  background-color: white;
+  outline: 2px solid #009492;
+  outline-offset: -2px;
+}
+.hero-editor input:not(:focus) { text-overflow: ellipsis }
+.hero-editor .hero-field select { cursor: pointer; appearance: none; padding-right: 35px }
+.hero-field:not(.hero-name)::after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border: solid var(--sea);
+  border-width: 0 3px 3px 0;
+  top: 38%;
+  right: 18px;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.hero-editor .row { gap: 9px }
+.hero-editor .chip { font-size: 17px; min-height: 46px }
+.hero-editor .chip.active { background: #d3f1e4; color: #07535b }
+.hero-palette .swatches { gap: clamp(6px, 3.2vw, 22px) }
+.hero-palette b { font-weight: 900 }
+.hero-palette .spread { gap: 4px }
+.hero-palette .swatches button { background: none; width: 48px; min-height: 48px; height: 48px; padding: 3px }
+.hero-palette .swatches .active { background: white; border-color: var(--sea) }
+.hero-go {
+  margin: 0 calc(-1 * var(--side));
+  padding: 3px var(--side) var(--tail);
+  background: linear-gradient(to bottom,transparent 0,#fff8df 8px,#fff8df calc(100% - 6px),#f4deb2 calc(100% - 6px));
+}
+.hero-go button { width: 100% }
+.hero-editor .hero-done { display: none }
+@media (max-aspect-ratio: 9/10) {
+  .setup.hero-editor {
+    --gap: 9px;
+    --side: 16px;
+    --tail: 20px;
+    width: min(94%, 445px);
+    max-height: calc(60% - env(safe-area-inset-bottom));
+    bottom: max(12px,env(safe-area-inset-bottom));
+    padding-top: 12px;
+  }
+  .hero-editor .hero-field input, .hero-editor .hero-field select { height: 51px }
+  .hero-field span { top: 7px }
+  .hero-palette .swatches button { width: 46px; min-height: 46px; height: 46px }
+}
+@media (max-width: 355px) {
+  .setup.hero-editor { --side: 12px }
+  .hero-palette .swatches { gap: 5px }
+}
+@media (max-height: 825px) {
+  .setup.hero-editor { --gap: 6px; --tail: 17px; padding-top: 8px }
+  .hero-editor .hero-field input, .hero-editor .hero-field select { height: 49px; font-size: 16px }
+  .hero-field span { top: 7px; font-size: 12px }
+  .hero-editor .chip { min-height: 44px }
+  .hero-palette .swatches button { width: 44px; height: 44px; min-height: 44px }
+  .hero-go .primary { min-height: 46px }
+}
+@media (min-aspect-ratio: 9/10) and (max-width: 900px) {
+  .setup.hero-editor { width: min(48%, 420px); --side: 14px }
+}
+@media (min-aspect-ratio: 9/10) and (max-height: 560px) {
+  .setup.hero-editor { --gap: 6px; max-height: calc(100% - 16px); min-width: min(270px, 92%) }
+  .hero-palette .swatches { gap: clamp(4px, 1.4vw, 14px) }
+  .hero-editor .kicker { display: none }
+}
+@media (max-height: 750px) and (max-aspect-ratio: 9/10), (max-height: 415px) {
+  .hero-editor .header { grid-area: 1 / 1; justify-self: end; z-index: 1 }
+  .hero-editor .header > div { position: absolute; width: 1px; height: 1px; overflow: hidden }
+  .hero-editor .hero-name { grid-area: 1 / 1; width: calc(100% - 53px) }
+}
+@media (max-height: 698px) and (max-aspect-ratio: 9/10) {
+  .setup.hero-editor {
+    width: 100%; bottom: -4px; max-height: 70%;
+    border-radius: 22px 22px 0 0;
+    --tail: calc(18px + env(safe-area-inset-bottom));
+  }
+  #scene:has(+ #game .hero-editor:not(.typing)) { transform: translateY(-6%) }
+}
+@media (max-height: 359px), (max-height: 600px) and (max-aspect-ratio: 9/10) {
+  .setup.hero-editor { --gap: 3px; --tail: 13px; padding-top: 5px }
+  .hero-editor .hero-field input, .hero-editor .hero-field select { height: 44px }
+  .hero-field span { top: 5px }
+  .hero-go { padding-top: 0 }
+  .hero-go .primary { min-height: 44px; padding-block: 4px }
+}
+@media (max-width: 640px) and (min-aspect-ratio: 9/10) {
+  .hero-editor:not(.typing) .hero-name svg { display: none }
+  .hero-editor:not(.typing) .hero-name span { left: 12px }
+  .hero-editor:not(.typing) .hero-name input { padding-left: 10px }
+}
+
+/* The browser may scroll or shrink the visible area when a keyboard opens. */
+.setup.hero-editor.typing {
+  left: 50%;
+  top: var(--key-top);
+  bottom: auto;
+  transform: translate(-50%,-50%);
+  max-height: calc(var(--key-height) - 16px);
+  width: min(94%, 440px);
+  border-radius: 24px;
+  padding: 15px 16px 21px;
+  gap: 13px;
+  box-shadow: inset 0 -6px #f4deb2, 0 5px var(--navy), 0 0 0 100vmax #082a4477;
+}
+.hero-editor.typing > :not(.hero-name,.hero-done) { display:none }
+.hero-editor.typing .hero-name { width: 100% }
+.hero-editor.typing .hero-done { display: flex; align-items: center; gap: 12px }
+.hero-done button { min-height: 46px; padding-inline: 12px; font-size: 19px }
+.hero-editor.typing .hero-name input { font-size: 18px; height: 60px }
+.hero-editor.typing .hero-name span { top: 10px; font-size: 13px }
+.setup.hero-editor.typing.shallow {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 8px 10px 12px;
+  gap: 8px;
+}
+.hero-editor.typing.shallow .hero-done small { display: none }

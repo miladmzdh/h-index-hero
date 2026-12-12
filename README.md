@@ -1,34 +1,38 @@
 # H-Index Hero
 
-**[Play H-Index Hero](https://miladmzdh.github.io/h-index-hero/)** · [Playtest results and CSV](https://miladmzdh.github.io/h-index-hero/stats.html)
+**[Play H-Index Hero](https://miladmzdh.github.io/h-index-hero/)**
 
-Share the game link with anyone. No account or installation needed. To leave a quick vote, choose **Pause → Playtest feedback** while playing.
+Move from Doodlebrook to Lindenhaven with one suitcase and a PhD offer. Your supervisor has sent a senior colleague to show you around. She has four paws.
 
-A 3D academic career game in a northern harbour town. Arrive in Lindenhaven with a questionable permit, earn a doctorate, and decide what to do with it. [The original design](docs/STORY_AND_DESIGN.md) is a longer vision. This first playable campaign condenses it into short encounters with five possible careers.
+Play this 3D academic career game in a browser without an account or installation. The [original design](docs/STORY_AND_DESIGN.md) describes the longer-term vision. The playable campaign has five possible career endings.
 
 ![The title screen with the university, the researcher and Juno](docs/title.jpg)
 
 ## Play on a phone
 
 <p>
-  <img src="docs/phone.jpg" width="31%" alt="Mobile title screen">
   <img src="docs/hero.jpg" width="31%" alt="Creating a researcher">
-  <img src="docs/campus.jpg" width="31%" alt="The campus with touch controls">
+  <img src="docs/arrival.jpg" width="31%" alt="The first morning in Lindenhaven">
+  <img src="docs/greta.jpg" width="31%" alt="Greta explains how to find the golden ideas">
 </p>
 
 Open the hosted game in Safari on iPhone or Chrome on Android and choose **Install**. If the browser offers no install prompt, use **Share → Add to Home Screen** on iPhone or **Menu → Install app** on Android. Open the installed icon online once. A secure origin is needed for the offline cache and browser installation.
 
 Start your career from the icon. **Progress saves on this device** after decisions, while moving, and when leaving the game. Your browser and installed app may have separate saves. Clearing site data or removing the app may erase the save. No account or cloud save is required by the game. The cache keeps a copy of the game shell where the host permits this. Sending feedback and sharing counts require a connection.
 
+- Tap a conversation to reveal the whole line, or turn on **Instant dialogue** in Settings. Returning players can use **Pause → Replay arrival** without changing a save.
+- Music starts after a tap. The original score and effects are generated on the device. Music and effects can be turned off separately.
 - Drag on the ground or use the joystick. Tap a spot to walk there, or a person to approach and talk.
 - Tap the objective, gold marker or **Go** for directions. Collect sparks in quick succession for XP. Tap the lightning button for a dash.
 - Open the map for destinations and side encounters, the journal for papers and wellbeing, or the envelope for optional campus mail.
 - Pause to change sound, bring the camera closer, edit your hero or return to the title. Starting a new game asks before replacing an existing save.
 - Desktop controls use WASD or arrows, E to talk, Space to dash, M for map, J for journal and Esc for pause. Use number keys in choices during mini-games or tap the controls.
 
+<img src="docs/campus.jpg" width="264" alt="Exploring the campus with touch controls">
+
 ## The campaign
 
-1. Choose a name, appearance and one of eight disciplines. Hunt down ideas and earn a campus pass.
+1. Choose a name, appearance and one of eight disciplines. Meet Greta, then recover three golden ideas scattered by Juno.
 2. Sort references, time experiments and respond to Reviewer #2. A rejected manuscript keeps its progress.
 3. Pitch a conference talk. A rejected pitch becomes a poster with different rewards. Party, network, date someone or keep it friendly.
 4. Collaborate or work solo on paper three. Answer a three-question defence and unlock a graduation cap.
@@ -54,19 +58,22 @@ Serve the entire `dist/` directory on an HTTPS static host. The Vite build uses 
 
 ## Publish on GitHub Pages
 
-This repository publishes from the root of `main`. Edit the template in `src/index.html`, the code in `src/` and the installation assets in `public/`. Run `npm run pages`, then commit the regenerated root `index.html` and installation assets with your changes. The game is bundled into the root document. Keep `.nojekyll`, `stats.html` and `src/counts.js` in the repository. The public dashboard uses the same counter definitions as the game.
+This repository publishes from the root of `main`. Edit the template in `src/index.html`, the code in `src/` and the installation assets in `public/`. Run `npm run pages`, then commit the regenerated root `index.html` and installation assets with your changes. The game is bundled into the root document. Keep `.nojekyll` at the root.
 
-## Optional playtest counts
+## Terms and optional statistics
 
-The Pages build invites players to share play counts when they get their campus pass. Sharing starts off. Players can change this under **Pause → Play counts**. The counters record shared runs, first publications, successful defences and endings. The separate **Playtest feedback** question asks whether you would play again. You can optionally add your academic role. Voting works even when play counts are off.
+Before the first game, players accept the terms of play and acknowledge the privacy notice. Both remain available in Settings. **Play privately** makes no progress requests. **Play & share progress** enables daily milestone counts. Either choice gives the full game. **Settings → Terms & privacy** lets players change sharing and clear the local save. Play counts from earlier versions carry no permission into this version.
 
-The game sends separate increments to [Count API](https://countapi.mileshilliard.com/) without a player ID, name, email or game save. The counter provider sees the connecting IP address. Counts are public and irreversible. Switching off sharing prevents future increments for that run. Offline and blocked requests can leave gaps. Repeat plays can count again and anyone with a counter key can change a total. Use these numbers only as a rough guide to a playtest.
+The GitHub Pages build uses a dedicated Supabase project in Stockholm. A request sends one approved word for a start, first publication, defence, ending or voluntary replay vote. The game sends no name, unique identifier, profile, email address, free text or game save. Hosting services receive network information such as IP addresses. The vote is a separate choice in the pause menu or ending screen.
 
-For private reporting on a separate deployment, see the [optional Worker and database](server/README.md). The GitHub Pages game does not use this service or collect contacts.
+[Private reporting and setup](server/supabase/README.md) explains the daily counts and permissions. Records are aggregate totals. Lost connections can miss events, repeat careers count again and public clients can submit inaccurate counts. Use these as playtest estimates. The game no longer uses the former public counter service. Its historic totals remain separate.
+
+In an unconfigured development build, players can share a plain-text summary manually. The [offline summary reader](stats.html) can total these pasted lines without contacting any server. It cannot access the project database.
 
 ## Code map
 
-- `src/story.js` and `src/inbox.js` contain campaign decisions, rewards, publications and endings.
+- `src/welcome.js`, `src/counts.js` and `src/save.js` handle onboarding, optional reporting and local progress.
+- `src/dialogue.js`, `src/story.js` and `src/inbox.js` contain campaign decisions, rewards, publications and endings.
 - `src/world.js`, `src/scenery.js`, `src/actors.js`, `src/college.js` and `src/shops.js` draw and animate the town.
 - `src/map.js` handles collision and tap navigation. `src/main.js` coordinates input, autosave and the game loop.
 - `src/mini.js` and `src/audio.js` contain the challenges and sound design.

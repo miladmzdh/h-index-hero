@@ -1,4 +1,6 @@
-// Lindenhaven, 08:15. Original swung 32-bar tune. Each melody entry is
+// Lindenhaven, 08:15. All music and sounds are original to this game,
+// synthesized locally with no external recordings or attribution required.
+// Each melody entry in the swung 32-bar tune is
 // [eighth-note onset, MIDI pitch, length in eighth notes] within one bar.
 const chords = {
   G: [43, 59, 62, 69], Bm: [35, 57, 62, 66], C: [36, 59, 64, 67],
@@ -69,6 +71,22 @@ function instruments(ctx) {
     chime: sample(79, 2.4, (x,t) => Math.exp(-2.1*t) *
       (0.84*sin(x) + 0.16*sin(x*1.006) + 0.22*Math.exp(-7*t)*sin(2.76*x)
         + 0.12*Math.exp(-10*t)*sin(5.41*x))),
+    // Two slightly detuned reeds with a gentle vibrato on held notes.
+    reed: sample(71, 2.2, (x,t) => {
+      const a = x + 0.43*sin(32*t)*Math.min(t*3,1)
+      return (1-Math.exp(-45*t))*Math.exp(-0.74*t) *
+        (0.52*sin(a) + 0.29*sin(1.004*a) + 0.17*sin(2*a) + 0.085*sin(3*a))
+    }),
+    // Little vowel sounds. The voices use different resonant harmonics.
+    ah: sample(60, 0.2, (x,t) => Math.exp(-5*t) *
+      (0.37*sin(x) + 0.32*sin(2*x) + 0.39*sin(3*x) + 0.12*sin(5*x))),
+    oo: sample(60, 0.2, (x,t) => Math.exp(-6*t) *
+      (0.62*sin(x) + 0.37*sin(2*x) + 0.14*sin(4*x))),
+    // A heel strike starts bright and rapidly settles into a low thump.
+    sole: sample(51, 0.18, (x,t) => {
+      const a = x - 5*Math.exp(-210*t)
+      return Math.exp(-33*t)*(0.65*sin(a) + 0.36*sin(2.23*a) + 0.25*sin(3.92*a))
+    }),
     air: sample(60, 2, () => random(-1, 1)),
   }
 }
@@ -78,15 +96,22 @@ export class Sound {
     this.music = this.sfx = true
     this.paused = false
     this.measure = this.next = this.chain = 0
-    this.lastStep = this.lastCoin = -1
+    this.lastStep = this.lastCoin = this.lastTalk = -1
+    this.foot = 1
   }
 
   unlock() {
     if (this.paused || this.unavailable) return
     try {
-      if (!this.ctx) {
+      if (!this.ctx || this.ctx.state === 'closed') {
         const Audio = window.AudioContext || window.webkitAudioContext
         const ctx = this.ctx = new Audio()
+        this.next = this.measure = 0
+        this.lastStep = this.lastCoin = this.lastTalk = -1
+        ctx.onstatechange = () => this._schedule()
+        // Start output in the gesture itself, before synthesizing samples.
+        // Some touch browsers allow audio on touchend but not pointerdown.
+        this._wake()
         this.band = ctx.createGain()
         this.effects = ctx.createGain()
         this.duck = ctx.createGain()
@@ -108,14 +133,22 @@ export class Sound {
         this.effects.connect(wall)
         wall.connect(room).connect(master)
         this.bank = instruments(ctx)
-      }
-      if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {})
+      } else if (this.ctx.state !== 'running') this._wake()
       this._schedule()
     } catch {
       // No audio device, or audio blocked by the browser. Keep playing silently.
       this.unavailable = true
       this.ctx = null
     }
+  }
+
+  _wake() {
+    const ctx = this.ctx
+    if (ctx.state !== 'running') ctx.resume().catch(() => {})
+    const pulse = ctx.createBufferSource()
+    pulse.buffer = ctx.createBuffer(1, 1, ctx.sampleRate)
+    pulse.connect(ctx.destination)
+    pulse.start()
   }
 
   set({ music = this.music, sfx = this.sfx } = {}) {
@@ -157,6 +190,9 @@ export class Sound {
       if (note !== end) source.playbackRate.exponentialRampToValueAtTime(hz(end) / hz(root), at + duration)
     }
     const gain = ctx.createGain()
+    // AudioBufferSource can round its onset to the preceding sample. Keep
+    // the gain at zero before the envelope to avoid full-volume clicks.
+    gain.gain.value = 0
     gain.gain.setValueAtTime(0, at)
     gain.gain.linearRampToValueAtTime(volume, at + attack)
     const release = kind === 'air' ? duration * 0.7 : Math.min(0.13, duration * 0.7)
@@ -175,7 +211,7 @@ export class Sound {
   _schedule() {
     if (!this.ctx) return
     clearTimeout(this.timer)
-    if (this.paused || !this.music) return
+    if (this.paused || !this.music || this.ctx.state !== 'running') return
     const now = this.ctx.currentTime
     if (this.next < now + 0.22) {
       const t = Math.max(this.next, now + 0.025)
@@ -192,11 +228,13 @@ export class Sound {
     const bridge = i >= 16 && i < 24
     const light = (index % 64 >= 32) !== bridge
     const play = (voice, pitch, offset, length, volume, pan, end, attack) =>
-      this._sound(voice, pitch, t + offset, length, volume * random(0.91,1.04), pan, this.band, end, attack)
+      this._sound(voice, pitch, t + offset, length, volume * random(1.29,1.42), pan, this.band, end, attack)
 
     for (const [step, pitch, length] of melody) {
       const duration = swing(step + length) - swing(step)
-      play(light ? 'pluck' : 'keys', pitch, swing(step), duration + 0.08, step % 2 ? 0.066 : 0.085, 0.1)
+      const lead = bridge ? 'reed' : light ? 'pluck' : 'keys'
+      play(lead, pitch, swing(step), duration + 0.08, step % 2 ? 0.066 : 0.085, 0.1)
+      if (i < 8 && length >= 2) play('reed', pitch, swing(step)+0.014, duration, 0.036, -0.18)
       if (i >= 24 && step === 0) play('chime', pitch + 12, 0.01, 0.6, 0.025, -0.3)
     }
     play('bass', bass, 0, 0.79, 0.118, 0)
@@ -224,7 +262,28 @@ export class Sound {
     }
   }
 
-  play(name) {
+  // Called as each letter appears. Articulate short syllables at speech
+  // speed even if a frame reveals several characters at once.
+  talk(speaker, character) {
+    if (!this.ctx || this.paused || !this.sfx || !character || !/[\p{L}\p{N}]/u.test(character)) return
+    const t = this.ctx.currentTime
+    if (t - this.lastTalk < 0.091) return
+    if (speaker !== this.speaker || t - this.lastTalk > 0.38) {
+      this.speaker = speaker
+      this.syllable = 0
+      let hash = 0
+      for (const c of String(speaker)) hash = (hash * 31 + c.codePointAt(0)) >>> 0
+      this.voice = 57 + (hash % 10)
+    }
+    this.lastTalk = t
+    const i = this.syllable++ % 6
+    const pitch = this.voice + [0,2,4,0,2,-1][i]
+    const kind = /[aeiy]/i.test(character) || i === 1 || i === 4 ? 'ah' : 'oo'
+    this._sound(kind, pitch, t, i === 0 ? 0.081 : 0.064, 0.105, 0, this.effects,
+      pitch + (i % 3 === 0 ? 3 : -2), 0.008)
+  }
+
+  play(name, winter = false) {
     if (!this.ctx || this.paused || !this.sfx) return
     const t = this.ctx.currentTime
     const note = (kind, pitch, offset, length, volume, end, attack) =>
@@ -248,12 +307,21 @@ export class Sound {
         note('pluck', 76, 0, 0.08, 0.083, 73)
         note('air', 92, 0, 0.04, 0.046)
         break
-      case 'step':
+      case 'step': {
         if (t - this.lastStep < 0.095) return
         this.lastStep = t
-        note('bass', random(43,48), 0, 0.079, 0.04, 35)
-        note('air', random(71,79), 0.01, 0.11, 0.043, 65)
+        this.foot *= -1
+        const pan = this.foot*0.14
+        const pitch = 52 + this.foot*1.4 + random(-1,1)
+        this._sound('sole', pitch, t, 0.103, winter ? 0.073 : 0.14, pan, this.effects, pitch-4, 0.002)
+        this._sound('air', random(89,96), t, 0.061, 0.142, pan, this.effects, 77, 0.003)
+        if (winter) {
+          this._sound('air', 105, t+0.026, 0.143, 0.081, pan, this.effects, 83, 0.028)
+        } else {
+          this._sound('sole', pitch+4, t+0.046, 0.059, 0.049, pan, this.effects, pitch)
+        }
         break
+      }
       case 'coin': case 'combo': {
         if (t - this.lastCoin < 0.04 && name === 'coin') return
         this.chain = t - this.lastCoin > 1 ? 0 : (this.chain + 1) % 6
@@ -270,8 +338,22 @@ export class Sound {
         note('keys', 49, 0, 0.2, 0.068, 72)
         break
       case 'talk':
-        note('pluck', 64, 0, 0.11, 0.097, 66)
-        note('pluck', 71, 0.095, 0.21, 0.097)
+        note('pluck', 64, 0, 0.09, 0.073, 66)
+        note('pluck', 71, 0.07, 0.13, 0.065)
+        break
+      case 'arrival':
+        // A harbour breeze, two bells and the opening phrase of the theme.
+        note('air', 64, 0, 1.56, 0.061, 85, 0.39)
+        note('chime', 67, 0, 1.51, 0.1)
+        note('chime', 74, 0.09, 1.3, 0.061)
+        if (this.music) {
+          duckMusic(1.52)
+          note('bass', 43, 0, 1.47, 0.11)
+          for (const [at,p,len] of [[0,71,0.42],[0.34,74,0.16],[0.46,76,0.31],[0.74,74,0.2],[0.94,79,0.75]]) {
+            note('reed', p, at, len, 0.122)
+            note('keys', p, at, len+0.09, 0.079)
+          }
+        }
         break
       case 'cat':
         note('pluck', 70, 0, 0.16, 0.115, 78, 0.055)

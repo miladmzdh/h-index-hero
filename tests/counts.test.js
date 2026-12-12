@@ -1,62 +1,54 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {counter, sendCount, roles, votes, steps} from '../src/counts.js'
+import {privateCounter,shareProgress} from '../src/counts.js'
+import {fresh} from '../src/story.js'
+import {load} from '../src/save.js'
 
-test('only allowlisted counters reach the service, without a body, ID or referrer',async t=>{
-  const requests=[]
-  t.mock.method(global,'fetch',async (url,options)=>{
-    requests.push({url,options})
-    return Response.json({key:url.split('/').pop(),value:'2'})
-  })
-  const save={}
-  await sendCount('event',{event:'finish',value:602,run:'test-secret'},save)
-  await sendCount('feedback',{id:'tester',rating:'yes',role:'postdoc'},save)
-  for(const name of ['someone@example.org','../start','yes_postdoc','constructor'])assert.equal(await counter(name,'hit'),null)
-  assert.equal(await counter('start','set'),null)
-  assert.equal(await sendCount('contact',{email:'fake@example.test'},save),false)
-  assert.deepEqual(requests.map(r=>r.url.split('_').at(-1)),['finish','yes','postdoc'])
-  for(const {url,options} of requests){
-    assert.equal(options.credentials,'omit')
-    assert.equal(options.referrerPolicy,'no-referrer')
-    assert.equal(options.body,undefined)
-    assert.equal(new URL(url).search,'')
-    assert.doesNotMatch(url,/602|secret|tester/)
+test('sharing needs a dedicated project and only accepts a publishable key',()=>{
+  const url='https://abcdefghijklmnopqrst.supabase.co'
+  assert.equal(privateCounter('', ''),null)
+  assert.equal(privateCounter(url, 'sb_secret_no'),null)
+  assert.equal(privateCounter('https://other.invalid','sb_publishable_demo'),null)
+})
+
+test('there are no identifiers or credentials in an increment body', async t=>{
+  const send=privateCounter('https://abcdefghijklmnopqrst.supabase.co','sb_publishable_demo')
+  const seen=[]
+  t.mock.method(global,'fetch',async(url,params)=>{seen.push({url,params});return new Response(null,{status:204})})
+  for(const k of ['name','yes_phd','role','person@example.org',{},'unknown'])assert.equal(await send(k),false)
+  for(const k of ['start','published','defend','finish','yes','maybe','no'])assert.ok(await send(k))
+  assert.equal(seen.length,7)
+  assert.equal(seen[0].params.body,'{"metric":"start"}')
+  for(const {params,url} of seen){
+    assert.equal(params.credentials,'omit')
+    assert.equal(params.referrerPolicy,'no-referrer')
+    assert.equal(new URL(url).pathname,'/rest/v1/rpc/record_game_count')
+    assert.deepEqual(Object.keys(JSON.parse(params.body)),['metric'])
   }
 })
-
-test('no double counting publications, votes or resumed runs',async()=>{
-  let player={}
-  const log=[], hit=async k=>log.push(k)
-  const actions=[['start',0],['publish',1],['publish',3],['defend',0],['finish',400]]
-  for(let i=0;i<2;i++){
-    for(const [event,value] of actions)assert.ok(await sendCount('event',{event,value},player,hit))
-    await sendCount('feedback',{rating:'maybe',role:'private'},player,hit)
-    player=JSON.parse(JSON.stringify(player))
-  }
-  assert.deepEqual(log,[...steps,'maybe'])
+test('sharing is voluntary, each milestone is sent once per save',()=>{
+  const p=fresh(),log=[],send=key=>log.push(key)
+  shareProgress(p,false,send)
+  shareProgress(p,true,null)
+  assert.deepEqual(log,[])
+  shareProgress(p,true,send)
+  p.papers.push({})
+  shareProgress(p,true,send)
+  p.doctor=true
+  shareProgress(p,false,send)
+  assert.deepEqual(log,['start','published'])
+  p.ending='industry'
+  shareProgress(p,true,send)
+  shareProgress(JSON.parse(JSON.stringify(p)),true,send)
+  assert.deepEqual(log,['start','published','defend','finish'])
 })
-
-test('unavailable data stays distinct from a new counter with zero responses',async t=>{
-  t.mock.method(global,'fetch',async url=>url.endsWith('yes')
-    ? Response.json({error:'Key not found'},{status:404})
-    : Response.json({error:'Slow down'},{status:429}))
-  assert.equal(await counter(votes[0]),0)
-  assert.equal(await counter(roles[0]),null)
-  const p={}
-  assert.equal(await sendCount('event',{event:'start'},p),false)
-  assert.equal(await sendCount('event',{event:'start'},p,async()=>1),true)
-  assert.equal(await sendCount('feedback',{rating:'no',role:'private'},p),false)
-  assert.ok(!p.countedVote)
-})
-
-test('leaving and reopening the feedback panel cannot submit two pending votes',async()=>{
-  const player={}, hits=[]
-  let finish
-  const pending=new Promise(resolve=>{finish=resolve})
-  const hit=async name=>{ hits.push(name); return pending }
-  const first=sendCount('feedback',{rating:'yes',role:'private'},player,hit)
-  assert.equal(await sendCount('feedback',{rating:'no',role:'phd'},player,hit),false)
-  finish(1)
-  assert.equal(await first,true)
-  assert.deepEqual(hits,['yes'])
+test('old saves keep the character but discard all sharing choices and identifiers',()=>{
+  const old={...fresh(),name:'Jo',run:'old-id',runService:'counters',sharedCounts:{start:true},feedbackId:'legacy'}
+  const before=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+  try{
+    Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>JSON.stringify(old)}})
+    const p=load()
+    assert.equal(p.name,'Jo')
+    assert.ok(!p.run&&!p.sharedCounts&&!p.feedbackId&&!p.tallies)
+  }finally{if(before)Object.defineProperty(globalThis,'localStorage',before);else delete globalThis.localStorage}
 })

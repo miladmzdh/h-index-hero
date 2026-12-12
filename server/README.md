@@ -1,6 +1,6 @@
-# Optional play statistics and email requests
+# Archived Worker prototype
 
-This optional backend is separate from the public GitHub Pages counters. Leave `VITE_STATS_URL` unset to keep this service disconnected. Enabling it requires a separate deployment and a new frontend build. The Worker has no public reporting endpoint or mailing function.
+The live GitHub Pages game uses [private daily totals in Supabase](supabase/README.md). This earlier prototype is disconnected. The current frontend does not use this Worker or collect contact requests. The instructions below apply only to the earlier Worker-compatible build.
 
 ## What the numbers mean
 

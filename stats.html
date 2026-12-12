@@ -2,105 +2,179 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#10364b">
-<title>Playtest results · H-Index Hero</title>
-<link rel="icon" type="image/png" href="./icon-192.png">
+<title>Playtest notebook · H-Index Hero</title>
+<link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
 :root{color:#122e46;background:#f7f5e9;font:16px/1.48 system-ui,sans-serif;--teal:#086f70;--gold:#ffce49}
-body{margin:0} header{background:#11354b;color:white;padding:18px 0}
-.wrap{width:min(100% - 36px,1000px);margin:auto}
-header .wrap,.line,header a,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+body{margin:0;padding-bottom:env(safe-area-inset-bottom)}
+header{background:#11354b;color:white;padding:calc(15px + env(safe-area-inset-top)) 0 15px}
+.wrap{width:min(100% - 36px,980px);margin:auto;padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+header .wrap,.line,.brand,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .line,header .wrap{justify-content:space-between}
-header a{color:white;font-size:19px;font-weight:850;text-decoration:none}
-img{border-radius:11px;width:42px}
-h1,h2,p{margin:0}h1{font-size:clamp(34px,5vw,52px);line-height:1.04;letter-spacing:-.043em;font-weight:860}
+.brand{font-size:19px;font-weight:850;gap:8px;letter-spacing:-.03em}
+h1,h2,p{margin:0}
+h1{font-size:clamp(34px,5vw,48px);line-height:1.04;letter-spacing:-.04em;font-weight:860}
 h2{font-size:21px;letter-spacing:-.025em;line-height:1.2}
-main{padding:42px 0}.over{letter-spacing:.14em;font-size:12px;font-weight:850;text-transform:uppercase;color:var(--teal);margin-bottom:7px}
-a{color:var(--teal);font-weight:750}
-button,.play{font:inherit;font-weight:780;display:inline-flex;align-items:center;gap:8px;cursor:pointer;background:white;color:#13334a;border:2px solid #16364b;border-radius:13px;min-height:44px;padding:8px 15px;box-shadow:0 2px #14334b}
-.play{background:var(--gold);box-shadow:none;border:0}
-button:hover,.play:hover{filter:brightness(.95)}button:disabled{opacity:.55;cursor:default}
+main{padding:36px 0}
+.over{letter-spacing:.14em;font-size:12px;font-weight:850;text-transform:uppercase;color:var(--teal);margin-bottom:7px}
+.lead{margin-top:12px;max-width:76ch}
+button,.play{font:inherit;font-weight:780;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;background:white;color:#13334a;text-decoration:none;border:2px solid #16364b;border-radius:13px;min-height:44px;padding:8px 15px;box-shadow:0 2px #14334b;touch-action:manipulation}
+.play,#csv{background:var(--gold)}
+.play{box-shadow:none;border:0}
+button:hover,.play:hover{filter:brightness(.95)}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #09918c;outline-offset:3px}
 .small{font-size:14px;color:#496271}
-#status{margin-top:14px;min-height:22px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:24px 0 16px}
-section{padding:24px;border-radius:22px;background:#fffef9;border:1px solid #d5dacd;box-shadow:0 3px 0 #e1e4d8}
-section>p{margin-top:5px}
-#progress{grid-column:1/-1}
-.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin:24px 0 5px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:22px 0 16px}
+section{padding:22px 24px;border-radius:22px;background:#fffef9;border:1px solid #d5dacd;box-shadow:0 3px 0 #e1e4d8}
+section>p{margin-top:6px}
+#inbox{grid-column:1/-1}
+textarea{display:block;width:100%;margin:14px 0;resize:vertical;min-height:105px;border:1.5px solid #8b9fa4;background:#f9fbf7;border-radius:13px;padding:12px;color:#122e46;font:inherit;font-size:16px;overflow-wrap:anywhere}
+textarea::placeholder{color:#536b78}
+#status{font-size:15px;font-weight:680;flex:1 1 270px;color:var(--teal)}
+#status.warning{color:#954810}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px;margin:21px 0 3px}
 .metrics>div{border-left:3px solid #efb126;padding-left:13px}
 .metrics small{font-size:14px;font-weight:700}
-output{font-variant-numeric:tabular-nums;font-weight:800}
-.metrics output{font-size:clamp(30px,5vw,44px);display:block;letter-spacing:-.04em;line-height:1.1}
-.bar{margin-top:17px}
+.count{font-variant-numeric:tabular-nums;font-weight:800}
+.metrics .count{font-size:clamp(30px,5vw,40px);display:block;letter-spacing:-.04em;line-height:1.1}
+.bar{margin-top:16px}
 .track{border-radius:10px;height:10px;background:#e6ede8;overflow:hidden;margin-top:6px}
-.track i{display:block;width:0;height:100%;border-radius:10px;background:#118683;transition:width .25s}
-#roles i{background:#d3921a}
-#notes{max-width:83ch;line-height:1.7;padding:8px 0}
-@media(max-width:670px){main{padding:28px 0}.grid{grid-template-columns:1fr;gap:14px}.metrics{grid-template-columns:repeat(2,1fr)}section{padding:20px}.actions{margin-top:5px}header a{font-size:16px}.play{font-size:15px}img{width:34px}}
-</style></head>
+.track i{display:block;width:0;height:100%;border-radius:10px;background:#118683}
+#notes{line-height:1.6;padding:6px 0;max-width:88ch}
+@media(max-width:670px){
+ main{padding:25px 0}
+ .grid{grid-template-columns:1fr;gap:14px}
+ section{padding:18px}
+ .actions{width:100%;gap:10px}
+ #csv{flex:1}
+ button{padding:8px 10px}
+ .brand,.play{font-size:15px}
+ .play{padding-inline:12px}
+ .brand svg{width:28px}
+}
+</style>
+</head>
 <body>
-<header><div class="wrap"><a href="./"><img src="icon-192.png" alt="">H-Index Hero</a><a href="./" class="play">Play the game</a></div></header>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <svg aria-hidden="true" width="38" height="38" viewBox="0 0 40 40"><path fill="#ffce49" d="M2 14 20 5l18 9-18 9zM8 20l12 6 12-6v8q-12 9-24 0z"/><path stroke="#ffce49" stroke-width="2.5" stroke-linecap="round" d="M36 15v13"/></svg>
+      H-Index Hero
+    </div>
+    <a href="https://miladmzdh.github.io/h-index-hero/" class="play" rel="noreferrer">Play the game</a>
+  </div>
+</header>
 <main class="wrap">
-<div class="line"><div><p class="over">Lindenhaven University</p><h1>Playtest results</h1></div>
-<div class="actions"><button id="refresh" type="button">Refresh</button><button type="button" disabled id="csv">Download CSV</button></div></div>
-<div id="status" role="status" class="small">Reading public counts…</div>
-<noscript>Turn on JavaScript to load these results.</noscript>
-<div class="grid">
-<section id="progress"><h2>Career progress</h2><p class="small">Each opt-in run counts once per milestone. One person can play several runs.</p><div class="metrics" id="steps"></div></section>
-<section><h2>Would you play again?</h2><p id="responses" class="small">Optional votes</p><div id="votes"></div></section>
-<section><h2>Who gave feedback?</h2><p id="respondents" class="small">Optional academic roles</p><div id="roles"></div></section>
-</div>
-<p class="small" id="notes">These public totals come from <a href="https://countapi.mileshilliard.com/" rel="noreferrer">Count API</a>. Voting and sharing progress are separate choices. The game sends each count separately, without player identifiers. Offline play and declined sharing can leave gaps. Anyone with a counter key can change its total, so use these numbers for informal playtesting only.</p>
+  <p class="over">Lindenhaven University</p>
+  <h1>Playtest notebook</h1>
+  <p class="lead">The live game’s results are private. The project team can read them in Supabase. This offline tool only totals summaries pasted from local playtests. Everything stays in this tab unless you download the totals.</p>
+  <noscript>Turn on JavaScript to count summaries in this tab.</noscript>
+  <div class="grid">
+    <section id="inbox">
+      <h2><label for="reports">Paste playtest summaries</label></h2>
+      <p class="small" id="hint">Use one line per player. Each valid line counts once, even if two lines are identical. Leave out names and messages.</p>
+      <textarea id="reports" rows="3" maxlength="500000" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="hint" placeholder="Paste the lines beginning with H-Index Hero here…"></textarea>
+      <div class="line">
+        <p id="status" role="status"></p>
+        <div class="actions">
+          <button type="button" disabled id="reset">Reset</button>
+          <button type="button" disabled id="csv">Download CSV</button>
+        </div>
+      </div>
+    </section>
+    <section id="progress">
+      <h2>Career progress</h2>
+      <p class="small">How far players got before sharing.</p>
+      <div class="metrics">
+        <div><span class="count" id="reportsCount">0</span><small>Summaries</small></div>
+        <div><span class="count" id="published">0</span><small>Published a paper</small></div>
+        <div><span class="count" id="defended">0</span><small>Defended thesis</small></div>
+        <div><span class="count" id="finished">0</span><small>Reached an ending</small></div>
+      </div>
+    </section>
+    <section>
+      <h2>Would you play again?</h2>
+      <p class="small" id="responses">No votes yet.</p>
+      <div class="bar"><div class="line">Yes <span class="count" id="yes">0</span></div><div class="track"><i></i></div></div>
+      <div class="bar"><div class="line">Maybe <span class="count" id="maybe">0</span></div><div class="track"><i></i></div></div>
+      <div class="bar"><div class="line">No <span class="count" id="no">0</span></div><div class="track"><i></i></div></div>
+    </section>
+  </div>
+  <p class="small" id="notes">Players choose whether to share a summary. Percentages exclude skipped answers. The CSV contains totals only. Reset or leave this page to clear the notebook.</p>
 </main>
-<script type="module">
-import {counter,steps,votes,roles} from './src/counts.js'
-const labels={start:'Shared runs',published:'Published a paper',defend:'Defended thesis',finish:'Reached an ending',yes:'Yes',maybe:'Maybe',no:'No',phd:'PhD student',postdoc:'Postdoc',faculty:'Faculty',other:'Other'}
-const $=id=>document.getElementById(id)
-const names=[...steps,...votes,...roles]
-const numeric=n=>n===null?'Unavailable':n.toLocaleString()
-let data={},stamp=''
-$('steps').innerHTML=steps.map(k=>'<div><output id="'+k+'">…</output><small>'+labels[k]+'</small></div>').join('')
-function chart(keys,section,summary,subject){
-  const total=keys.every(k=>data[k]!==null)?keys.reduce((a,k)=>a+data[k],0):null
-  $(summary).textContent=total===null?'Some counts are unavailable':total===0?'No '+subject+' yet':numeric(total)+' '+subject
-  $(section).innerHTML=keys.map(k=>{
-    const v=data[k],pct=total&&v!==null?100*v/total:0
-    return '<div class="bar"><div class="line"><span>'+labels[k]+'</span><output>'+numeric(v)+(total?' · '+Math.round(pct)+'%':'')+'</output></div><div class="track"><i style="width:'+pct+'%"></i></div></div>'
-  }).join('')
+<script id="reader">
+// This reader is inline so that a downloaded copy works without a connection.
+function tally(text) {
+  const format = /^H-Index Hero · Papers ([0-4])\/4 · Defended (yes|no) · Ending (yes|no) · Play again (yes|maybe|no|skipped)$/
+  const totals = {reportsCount:0, published:0, defended:0, finished:0, yes:0, maybe:0, no:0, skipped:0}
+  let ignored = 0
+  for (const raw of text.split(/[\r\n]/)) {
+    const line = raw.trim().replace(/\s+/g,' ')
+    if (!line) continue
+    const match = line.match(format)
+    if (!match) { ignored++; continue }
+    const [, papers, defended, ending, vote] = match
+    totals.reportsCount++
+    if (Number(papers) > 0) totals.published++
+    if (defended === 'yes') totals.defended++
+    if (ending === 'yes') totals.finished++
+    totals[vote]++
+  }
+  return {totals, ignored}
 }
-async function refresh(){
-  $('refresh').disabled=$('csv').disabled=true
-  $('status').textContent='Reading public counts…'
-  let done=0
-  const entries=await Promise.all(names.map(async key=>{
-    const value=await counter(key)
-    $('status').textContent='Reading public counts… '+(++done)+' of '+names.length
-    return [key,value]
-  }))
-  data=Object.fromEntries(entries)
-  const now=new Date()
-  stamp=now.toISOString()
-  const missing=names.filter(k=>data[k]===null).length
-  $('status').textContent=missing?'Some counts could not be loaded. Try refreshing.':'Updated '+now.toLocaleString()+' · All-time totals'
-  for(const key of steps)$(key).textContent=data[key]===null?'–':numeric(data[key])
-  chart(votes,'votes','responses','votes')
-  chart(roles,'roles','respondents','roles shared')
-  $('refresh').disabled=false
-  $('csv').disabled=missing>0
+
+function csvText(totals) {
+  return ['metric,count', ...Object.entries(totals).map(([key,value]) => key + ',' + value)].join('\r\n')
 }
-$('csv').onclick=()=>{
-  const text=['retrieved_utc,metric,count',...names.map(k=>stamp+','+k+','+data[k])].join('\r\n')
-  const link=document.createElement('a')
-  link.download='h-index-hero-'+stamp.slice(0,10)+'.csv'
-  link.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}))
-  link.click()
-  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
-}
-$('refresh').onclick=refresh
-refresh()
 </script>
-</body></html>
+<script>
+const $ = id => document.getElementById(id)
+const reports = $('reports')
+const plural = (n, one, many) => n.toLocaleString() + ' ' + (n === 1 ? one : many)
+
+function refresh() {
+  const {totals, ignored} = tally(reports.value)
+  $('reset').disabled = reports.value === ''
+  $('csv').disabled = totals.reportsCount === 0
+  $('status').classList.toggle('warning', ignored > 0)
+  $('status').textContent = plural(totals.reportsCount, 'summary', 'summaries') + ' counted' +
+    (ignored ? ' · ' + plural(ignored, 'unrecognized line', 'unrecognized lines') + ' skipped' : '')
+  for (const key of ['reportsCount','published','defended','finished']) {
+    $(key).textContent = totals[key].toLocaleString()
+  }
+  const votes = totals.yes + totals.maybe + totals.no
+  $('responses').textContent = plural(votes, 'vote', 'votes') + ' · ' + totals.skipped.toLocaleString() + ' skipped'
+  for (const key of ['yes','maybe','no']) {
+    const count = totals[key]
+    const percent = votes ? Math.round(count / votes * 100) : 0
+    $(key).textContent = count.toLocaleString() + (votes ? ' · ' + percent + '%' : '')
+    $(key).closest('.bar').querySelector('i').style.width = percent + '%'
+  }
+}
+
+function reset() {
+  reports.value = ''
+  refresh()
+}
+reports.addEventListener('input', refresh)
+$('reset').onclick = () => { reset(); reports.focus() }
+$('csv').onclick = () => {
+  const blob = new Blob([csvText(tally(reports.value).totals)], {type:'text/csv;charset=utf-8'})
+  const link = document.createElement('a')
+  link.download = 'h-index-hero-totals.csv'
+  link.href = URL.createObjectURL(blob)
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 2000)
+}
+window.addEventListener('pagehide', reset)
+reset()
+</script>
+</body>
+</html>

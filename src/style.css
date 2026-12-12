@@ -155,9 +155,6 @@ p,.body{font-size:17px;line-height:1.36}
 .ratings{gap:9px;padding-block:4px}
 .ratings .secondary{min-width:0;padding:8px 4px;font-size:clamp(18px,5vw,22px)}
 #ratingStatus:empty{display:none}
-.counts-offer{display:flex;gap:10px;padding:12px;background:#e6f4ea;border:2px solid #badbca;border-radius:16px;cursor:pointer}
-.counts-offer input{width:24px;height:24px;margin:0;flex-shrink:0;accent-color:var(--sea)}
-.counts-offer small{display:block;color:#365255;margin-top:3px;overflow-wrap:anywhere}
 @media(max-width:365px){.statline{gap:3px}.juice{padding-inline:6px}.inbox{width:37px}.hud .kicker{letter-spacing:.3px}}
 @media(max-height:560px) and (orientation:landscape){
  #toast{top:auto;bottom:var(--b);max-width:52vw;font-size:15px}

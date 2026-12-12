@@ -5,7 +5,7 @@ const questions=[
   ['“Can an independent lab repeat it?”','Email them FINAL_version7.zip.','Share the protocol and versioned code.',1],
   ['“Does this correlation prove causation?”','No. Test alternative explanations.','Yes. The line goes up.',0]
 ]
-export function challenge(type,{panel,sound,finish,back}){
+export function challenge(type,{panel,sound,speak,finish,back}){
   let index=0,stars=0,elapsed=0,stopped=false,frame=0,last=0,lock=false
   const viva=type==='viva',timed=type==='timing',live=type==='crowd'
   const icons=live?['Coffee','Heart','Star']:['Dna','FlaskConical','Microscope']
@@ -16,13 +16,14 @@ export function challenge(type,{panel,sound,finish,back}){
   function next(){
     lock=false;elapsed=0;last=0
     const [question,a,b]=questions[index]
-    const body=viva?`<p>${question}</p>${btn('0',a,'','choice')}${btn('1',b,'','choice')}`:
+    const body=viva?`<p class="words">${question}</p>${btn('0',a,'','choice')}${btn('1',b,'','choice')}`:
     timed?`<p>Tap when the white marker is inside the green zone.</p><div class="track"><b style="left:${spots[index]*100-17}%"></b><i></i></div>${btn('hit','Now!','Target')}`:
     `<p>${live?'Answer the highlighted request. Tap its symbol below.':'Tap the symbols below in the order shown.'}</p>
     <div class="combo">${order.map((n,i)=>'<span class="'+(i===index?'now':i<index?'good':'')+'">'+I(icons[n],32)+'</span>').join('')}</div>
     <div class="bar"><i style="width:100%"></i></div>
     <div class="row mini">${icons.map((ic,i)=>btn(i,'',ic,'secondary','aria-label="'+ic+'"')).join('')}</div>`
     panel('Round '+(index+1)+' of 3',name,`<div class="stack">${body}<div class="spread"><b id="verdict">★ ${stars} / 3</b><small>${timed?'Space or tap':viva?'Take your time':'Keys 1, 2, 3 or tap'}</small></div></div>`,back)
+    if(viva)speak('Committee',question)
     const el=document.querySelector('#popup .card')
     let marker=0
     function answer(value){

@@ -1,0 +1,78 @@
+.card,.card h2,.card .header>*{overflow-wrap:anywhere;min-width:0}
+.agree{display:flex;align-items:center;padding:1px 5px 1px 12px;border:2px solid #e8d8ae;background:#fffef6;border-radius:16px;justify-content:space-between}
+.agree label{display:flex;align-items:center;gap:12px;min-height:60px;cursor:pointer;flex:1;padding:7px 0;font-weight:900;line-height:1.24}
+.agree input{appearance:auto;width:24px;height:24px;flex-shrink:0;margin:0;padding:0;accent-color:#08777b;cursor:pointer}
+.agree .read{padding:6px 10px;background:transparent;color:var(--sea);text-decoration:underline;text-underline-offset:3px}
+.welcome p,.policy p{font-size:16px;line-height:1.42}
+.policy,.shareLine{-webkit-user-select:text;user-select:text}
+.policy a{color:var(--sea)}
+.shareLine{padding:14px;background:#fff;border-radius:14px}
+.ratings [aria-pressed=true]{background:#99e3c8}
+#popup.scene{backdrop-filter:none;background:linear-gradient(to top,#08233777,transparent 58%);align-items:flex-end}
+#game[aria-hidden=true]{visibility:hidden}
+#popup.scene .card{width:min(600px,100%);max-height:68%;animation:slide-in .16s ease-out;padding:19px 21px 23px}
+#popup.scene .card .header{margin-bottom:13px}
+#popup.scene .card .kicker{display:inline-block;background:var(--sea);border-radius:24px;padding:5px 13px;color:white;letter-spacing:.5px;font-size:13px;margin:0 0 7px;line-height:1.14}
+#popup.scene .card h2{font-size:clamp(23px,3.8vw,32px)}
+#popup.scene .stack{gap:11px}
+.words{font-size:clamp(17px,2.1vw,20px);line-height:1.35;overflow-wrap:anywhere}
+.card.speaking{cursor:pointer}
+.speaking .choices{visibility:hidden}
+.speaking .intro-next span{display:none}
+.speaking .intro-next:after{content:"Show full line"}
+.speaking .intro-next svg{display:none}
+.chapters{display:flex;gap:6px;align-items:center}
+.chapters i{width:10px;height:10px;background:#d4c8ad;border-radius:10px}
+.chapters i.active{width:21px;background:var(--sea)}
+.reading-footer{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.reading-footer .primary{padding:8px 14px;min-width:0;line-height:1.1;max-width:100%}
+#popup.scene .choices .choice{padding:10px 13px;gap:4px;line-height:1.16;font-size:17px}
+#popup.scene .choices .choice small{font-size:14px}
+#popup.scene .card.arrival{max-height:70%}
+#popup.scene .arrival .header{align-items:flex-start}
+.arrival .skip{color:var(--sea);padding:4px 10px;margin:-6px -9px 0 0;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+@keyframes slide-in{from{transform:translateY(12px);opacity:0}}
+@media(min-aspect-ratio:6/5){
+ #popup.scene{justify-content:flex-start;align-items:center;background:linear-gradient(to right,#09233988,transparent 65%)}
+ #popup.scene .card,#popup.scene .card.arrival{width:min(52%,560px);max-height:calc(100% - 8px);margin-left:clamp(0px,4vw,70px)}
+}
+@media(min-aspect-ratio:6/5) and (max-height:575px){
+ #popup.scene .card,#popup.scene .card.arrival{width:56%;margin:0;padding:12px 15px 19px}
+ #popup.scene .card .header{margin-bottom:7px}
+ #popup.scene .card .kicker{font-size:12px;padding:4px 10px;margin-bottom:5px}
+ #popup.scene .card h2{font-size:22px}
+ #popup.scene .stack{gap:8px}
+ .words{font-size:16px}
+}
+@media(max-width:380px),(max-height:680px) and (orientation:portrait){
+ #popup.scene .card{padding:13px 14px 20px}
+ .reading-footer .primary{font-size:18px}
+ .chapters{gap:3px}
+ .chapters i{width:7px;height:7px}
+ .chapters i.active{width:13px}
+ #popup.scene .stack{gap:8px}
+ #popup.scene .choices .choice{font-size:16px;padding:8px 10px}
+ .words{font-size:16px}
+}
+@media(max-width:335px){.chapters{display:none}.reading-footer .primary{width:100%}}
+.reading-footer .primary{flex:1}
+.reading-footer .primary span{min-width:0}
+.chapters{flex-shrink:0}
+.speaking .choices{position:relative}
+.speaking .choices::before{content:"Tap to show the full line";position:absolute;top:8px;left:0;visibility:visible;color:var(--sea);font-size:14px;font-weight:900}
+
+@media(max-height:700px){
+ .welcome{gap:9px}
+ .welcome .agree label{min-height:48px}
+ .welcome .primary,.welcome .secondary{min-height:48px}
+}
+@media(min-aspect-ratio:6/5) and (max-height:520px) and (min-width:535px){
+ .card:has(.welcome){width:min(720px,100%);padding:11px 15px 19px}
+ .card:has(.welcome) .header{margin-bottom:6px}
+ .card:has(.welcome) .kicker{display:none}
+ .welcome{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px}
+ .welcome p,.welcome small{grid-column:span 2;font-size:14px}
+ .welcome .agree label{font-size:14px;gap:7px}
+ .welcome .agree .read{padding:5px;font-size:14px}
+ .welcome button{font-size:18px}
+}

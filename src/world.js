@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {makeActor} from './actors.js'
+import {makeActor,makeCase} from './actors.js'
 import {stops, distance} from './map.js'
 import {scenery} from './scenery.js'
 
@@ -50,6 +50,9 @@ export function world(canvas){
     const a=actor(kind)
     a.position.set(x,0,z);a.rotation.y=x===0?0:-Math.sign(x)*.94;cast[k]=a
   }
+  const bag=makeCase();scene.add(bag)
+  bag.position.set(-.84,0,11.31);bag.rotation.y=.33
+  let chase=-10
   function dress(p={}){
     const sig=[p.woman,p.hair,p.skin].join()
     if(sig!==signature){
@@ -82,12 +85,17 @@ export function world(canvas){
     return [T.MathUtils.clamp(vector.x,-13.5,13.5),T.MathUtils.clamp(vector.z,-13.7,14.4)]
   }
   const clock=new T.Clock()
-  function render(mode,p,speed,heading,target,items,boogie){
+  function render(mode,p,speed,heading,target,items,boogie,shot){
     let t=clock.getElapsedTime(),dt=Math.min(.1,t-previous);previous=t
     const intro=mode==='home'||mode==='look'
-    const town=p.town||'Lindenhaven'
+    const arrival=shot?.arrival||0, id=shot?.id
+    const talking=shot?.card.classList.contains('speaking')
+    const follow=(t-chase)/1.56, running=!shot&&!intro&&follow>=0&&follow<1
+    hero.visible=!shot||!!arrival||id==='hero'
+    bag.visible=!!arrival
+    const town=arrival?'Lindenhaven':p.town||'Lindenhaven'
     if(themes[town]!==worldMap){changeTown(town);view=''}
-    if(view!==mode){
+    if(!shot&&view!==mode){
       camera.clearViewOffset();camera.aspect=aspect
       camera.fov=intro?(small?54:46):small?57:47
       if(intro){
@@ -97,7 +105,34 @@ export function world(canvas){
       camera.updateProjectionMatrix()
     }
     const cheering=Math.max(0,1-(t-celebration)/1.45)
-    if(intro){
+    if(shot){
+      // Frame the actor in the space the speech panel actually leaves,
+      // including after rotation, larger text or a tall choice list.
+      const card=shot.card.getBoundingClientRect()
+      const side=aspect>=1.2
+      const w=side?width-card.right:width,h=side?height:Math.max(1,card.top)
+      const [x,z]=arrival?[0,11.15]:id==='hero'?p.pos:stops[id]
+      const kitty=id==='cat'
+      const span=arrival?Math.max(2.83,2.9*h/w):kitty?Math.max(1.33,1.3*h/w):Math.max(2.63,1.76*h/w)
+      const d=arrival?4.7:kitty?2.45:3.47
+      const level=arrival?1.05:kitty?.43:1.04
+      const scale=span*height/h
+      camera.clearViewOffset()
+      camera.fov=2*Math.atan(scale/(2*d))*180/Math.PI
+      camera.position.set(x+.038*Math.sin(t*.8),level+.28,z+d)
+      camera.lookAt(x,level,z)
+      camera.setViewOffset(width,height,side?-card.right/2:0,side?0:(height-h)/2,width,height)
+      camera.updateProjectionMatrix()
+      hero.position.set(x,0,z)
+      hero.rotation.y=arrival===3?.62:arrival===2?-.31:.14
+      if(arrival){
+        cast.cat.position.set(.82,0,11.28)
+        cast.cat.rotation.y=arrival===3?-.79:-.24
+      }else if(id!=='hero'){
+        cast[id].position.set(x,0,z)
+        cast[id].rotation.y=-.12+Math.sin(t*.6)*.08
+      }
+    }else if(intro){
       const offset=mode==='look'&&small?-.31:0
       camera.position.set(Math.sin(t*.23)*.23,1.36,15.57+Math.cos(t*.32)*.055)
       camera.rotation.set(small?.032+offset:.042,Math.sin(t*.23)*.014,0)
@@ -117,11 +152,23 @@ export function world(canvas){
       hero.position.set(x,0,z)
       hero.rotation.y+=Math.atan2(Math.sin(heading-hero.rotation.y),Math.cos(heading-hero.rotation.y))*Math.min(1,dt*17)
       if(boogie){hero.rotation.y=Math.sin(t*7)*1.8;hero.position.y=.35*Math.abs(Math.sin(t*7))}
-      cast.cat.position.set(5.1,0,3.8)
+      if(running){
+        const f=follow
+        cast.cat.position.set(.82+4.28*f*f,0,11.28-7.48*f)
+        cast.cat.rotation.y=Math.atan2(8.56*f,-7.48)
+      }else cast.cat.position.set(5.1,0,3.8)
     }
-    if(view!==mode)view=mode
-    hero.userData.animate(t,speed,boogie?1:cheering)
+    view=shot?"speaking":mode
+    hero.userData.animate(t,speed,boogie?1:cheering,talking&&arrival!==3)
     for(const [key,a] of Object.entries(cast)){
+      if(shot){
+        a.visible=arrival?key==='cat':key===id
+        if(a.visible)a.userData.animate(t,0,0,talking)
+        continue
+      }
+      if(running&&key==='cat'){
+        a.visible=true;a.userData.animate(t,1,0);continue
+      }
       a.visible=intro?key==='cat':distance(stops[key],p.pos)<23
       if(!a.visible)continue
       if(!intro){
@@ -130,13 +177,13 @@ export function world(canvas){
       }
       a.userData.animate(t+stops[key][0]*2,0,key===target?cheering:0)
     }
-    focus.visible=!intro&&!!stops[target]
+    focus.visible=!shot&&!intro&&!!stops[target]
     if(focus.visible)focus.position.set(stops[target][0],.078,stops[target][1])
     pickups.forEach((m,i)=>{
-      m.visible=!!items[i]&&!intro
+      m.visible=!!items[i]&&!intro&&!shot
       if(m.visible){m.position.set(items[i][0],.96+Math.sin(t*3+i)*.14,items[i][1]);m.rotation.y=t*2.7+i}
     })
-    burst.visible=!!cheering
+    burst.visible=!shot&&!!cheering
     if(cheering)for(let i=0;i<66;i++){
       const f=1-cheering,a=i*83,r=f*(1+i%9*.32)
       dust.position.set(hero.position.x+Math.cos(a)*r,1+f*(6+i%7)-f*f*15,hero.position.z+Math.sin(a)*r)
@@ -149,5 +196,5 @@ export function world(canvas){
       renderer.setPixelRatio(Math.max(1,pixelRatio*.72));renderer.setSize(width,height,false)
     }
   }
-  return {render,project,pick,dress,celebrate:()=>{celebration=clock.getElapsedTime()}}
+  return {render,project,pick,dress,followCat:()=>{chase=clock.getElapsedTime()},celebrate:()=>{celebration=clock.getElapsedTime()}}
 }

@@ -11,7 +11,7 @@ export const fields={
 export const labels={rep:'Reputation',joy:'Happiness',life:'Balance',bonds:'Connection',funds:'Funding',xp:'XP',cites:'Citations'}
 export const chapters=['Arrival','First paper','Conference','Third paper','Defence','Job hunt','Postdoc','Final review','Epilogue']
 export const goals={
-  gate:[0,'gate','Get your campus pass'],ideas:[0,null,'Catch 3 golden ideas'],
+  gate:[0,'gate','Meet Greta at the gate'],ideas:[0,null,'Catch 3 gold sparks'],
   intro:[1,'hall','Meet your supervisor'],read:[1,'library','Find the right references'],lab:[1,'lab','Test your hypothesis'],
   first:[1,'press','Submit your first paper'],revision:[1,'library','Reply to Reviewer #2'],resubmit:[1,'press','Hand in the revision'],
   email:[2,'gate','Pitch a conference talk'],poster:[2,'class','Win over the audience'],party:[2,'cafe','Go to the afterparty'],
@@ -26,7 +26,7 @@ export function fresh(profile={}){
     version:1,name:'Alex',woman:false,hair:0,skin:0,field:'Urban studies',...profile,
     step:'gate',pos:[0,11.45],town:'Lindenhaven',papers:[],rep:24,joy:65,life:66,bonds:15,
     xp:0,funds:600,badges:[],diary:[],visits:{},elapsed:0,partner:'',quality:0,collected:[],
-    close:false,doctor:false,ending:'',run:null
+    close:false,doctor:false,ending:''
   }
 }
 export const hIndex=p=>p.papers.map(v=>v.cites).sort((a,b)=>b-a).filter((v,i)=>v>i).length
@@ -66,7 +66,7 @@ export function endings(p){
     ['Teaching professor','Your students vote you the Golden Chalk. Every seat is taken. It is Friday at nine.',p.teach>=2||p.bonds>=60,'2 teaching stars or 60 connection'],
     ['Tenured professor','A permanent contract and an office with a window. You use the first lab meeting to cancel the second.',p.grant&&p.rep>=65&&hIndex(p)>=3,'A grant, 65 reputation and h ≥ 3'],
     ['Science communicator','“Actually, It’s Complicated” tops the Veldish charts. Noor gets the first interview.',p.viral||p.partner==='Noor'||p.life>=75,'Go viral, date Noor or reach 75 balance'],
-    ['Startup founder','The old espresso machine now predicts peer review. You and Sam lease a studio above the café.',p.startup||p.funds>=1700||p.partner==='Rosa'||p.partner==='Sam','A café prototype, €1,700, or date Rosa or Sam']
+    ['Startup founder','The old espresso machine now predicts peer review. You and Sam lease a studio above the café.',p.startup||p.funds>=1700||p.partner==='Rosa'||p.partner==='Sam','A café prototype, 1,700 in funding or a date with Rosa or Sam']
   ]
   return routes.sort((a,b)=>Number(b[2])-Number(a[2]))
 }
@@ -81,45 +81,45 @@ export function sceneFor(p){
     s.quality+=n;apply(s,{xp:15*n,rep:n*2});return after?.(s,n)||['A useful failure. Onward!','Promising pilot!','Replicated twice!','Perfect run!'][n]
   },game)
   switch(p.step){
-  case 'gate':return scene('Greta Halvorsen','Welcome, '+name+'!',
-    '“Your permit needs a bank account. Your bank needs a permit. Sit down. I have a stamp.”',
-    c('Get the magic stamp','Pick up any 3 gold sparks on campus.','ideas',{bonds:5},'Campus pass unlocked!',s=>record(s,'Form fortress')),
-    c('Read all 42 pages','Find a travel voucher. Lose a little joy.','ideas',{funds:200,joy:-5},'€200 hidden in Appendix C'))
+  case 'gate':return scene('Greta · Campus gate','You made it, '+name+'!',
+    '“I’m Greta. Juno, our cat, just scattered your notes! Walk through 3 gold sparks to get your ideas back.”',
+    c('“Can Juno be my co-author?”','Make your first friend on campus.','ideas',{bonds:5},'Greta laughs. “Only if she writes the abstract.”',s=>record(s,'First friend')),
+    c('“Race you, Juno!”','Get a head start on levelling up.','ideas',{xp:25},'Juno takes a shortcut through a hedge.',s=>record(s,'Off and running')))
   case 'intro':return scene('Prof. Brandvold','A quick project',
-    '“Three papers and a defence. Let’s start with ‘'+title+'’. I’ve attached 40 essential readings.”',
-    c('Pre-register the study','Open methods earn a bonus citation.','read',{rep:5},'A real research plan!',s=>s.open=true),
-    c('Start a lab group chat','More friends. More notifications.','read',{bonds:12,life:-4},'Mika added 38 people.',s=>s.team=true))
+    '“'+(p.badges.includes('First friend')?'Greta says the cat’s on the team.':'Three ideas before coffee!')+' Let’s make ‘'+title+'’ your first paper.”',
+    c('Share my research plan','Open methods earn a bonus citation.','read',{rep:5},'Noor has your reading list at the library.',s=>s.open=true),
+    c('Start a lab group chat','More friends. More notifications.','read',{bonds:12,life:-4},'Mika added 38 people. Noor sent a reading list.',s=>s.team=true))
   case 'read':return scene('Noor · Library','Citation needed',
-    '“I hid the papers you need in this pile. Please ignore the one about connecting to the printer.”',
+    '“Your supervisor sent 40 essential readings. I’ve narrowed it down to three. You owe me a biscuit.”',
     skill('Sort the references','Match three symbols in order.','lab','sort'),
     c('Join Noor’s reading club','Take the scenic route with new friends.','lab',{bonds:8,life:-5},'The book was good. The gossip was better.'))
-  case 'lab':return scene('Mika · Lab','A significant discovery',
-    '“Someone renamed all the files final_FINAL. We have three tries before the server remembers it’s Friday.”',
+  case 'lab':return scene('Mika · Lab','Your first experiment',
+    '“Ready? We’ve got three tries before the lab closes. I’ve named the first file final_FINAL, just in case.”',
     skill('Run the experiment','Tap in the green zone for stronger results.','first','timing'))
   case 'first':return scene('Dr. Quist · Pagewright Press','Submit paper one',
-    '“Choose wisely. One editor reads papers. The other mostly reads cover letters.”',
-    c('Transactions on Nearly Everything','Aim high. Even a rejection unlocks a new route.','revision',{rep:2},'Desk rejected in 11 seconds.',s=>{s.reject=true;record(s,'Record rejection')}),
-    c('Diamond OA Society','Free and open. Reviewer #2 is on duty.','revision',{bonds:4},'Major revision. Minor panic.',s=>record(s,'Diamond hands')))
+    '“Your paper’s ready! The fancy journal rejects almost everyone. The friendly one has Reviewer #2.”',
+    c('Try Nearly Everything','Aim high. You can always try another journal.','revision',{rep:2},'Rejected in 11 seconds. Six pages of notes.',s=>{s.reject=true;record(s,'Record rejection')}),
+    c('Try the Diamond Society','Publish where everyone can read your paper.','revision',{bonds:4},'Major revision. Minor panic.',s=>record(s,'Diamond hands')))
   case 'revision':return scene('Reviewer #2',p.reject?'Rejected. With notes.':'Major revisions',
-    '“Please cite my six papers, including the unrelated one about plums. Also, your control group appears to be a cat.”',
+    '“Please cite my six papers, even the one on plums. Also, is that a cat in your control group?”',
     c('Recheck the controls','Noor will help. Evidence beats flattery.','resubmit',{rep:8,life:-5},'You found a real error!',s=>{s.quality+=3;record(s,'We thank the reviewer')}),
     c('Reply with a cat picture','A risky rebuttal. Excellent for morale.','resubmit',{joy:10,rep:-4},'The editor has asked for a print.'))
   case 'resubmit':return scene('Dr. Quist','Accepted!',
-    '“'+title+'” is going to press. The proofreader would like to know whether Figure 3 is meant to have whiskers.',
+    '“We’re printing ‘'+title+'’. Are the whiskers in Figure 3 intentional?”',
     c('Release the paper','Earn your first citations and 100 XP.','email',{},'Published! Your h-index is 1.',paper(p.reject?'Journal of Solid Work':'Diamond OA',p.open?1:0)))
-  case 'email':return scene('Inbox · Autumn Symposium','One slot left',
-    'The call closes in five minutes. Your co-author is on a plane. Your out-of-office is still on.',
+  case 'email':return scene('Felix · Autumn Symposium','One talk slot left',
+    '“We pick the last speaker in five minutes! Can you pitch ‘'+title+'’ as your second paper?”',
     ...[true,false].map(personal=>{
       const odds=personal?Math.min(95,50+Math.floor(p.bonds/2)):25
-      return c(personal?'Write to Felix personally':'Send the template to everyone',odds+'% chance of a talk. Otherwise, a poster.','poster',personal?{life:-4}:{life:5,rep:-2},'',s=>{
+      return c(personal?'Write Felix a personal pitch':'Send a reply-all template',odds+'% chance of a talk. Otherwise, a poster.','poster',personal?{life:-4}:{life:5,rep:-2},'',s=>{
         s.talk=Math.random()*100<odds
         if(!s.talk)record(s,'Poster resilience')
         return s.talk?'Talk accepted! The slot is yours.':'“We regret…” You got a poster.'
       })
     }))
   case 'poster':return scene('Dr. Felix Hartmann',p.talk?'A twelve-minute talk':'Poster 404',
-    p.talk?'“I have a gong. I’ve been waiting all year to use it.”':'“We declined your talk, but your poster is right next to the cinnamon buns. You have the biggest audience.”',
-    skill(p.talk?'Beat the gong':'Pitch between bites','Answer audience prompts before they fade.','party','crowd',(s,n)=>{
+    p.talk?'“Keep it short. I have a gong and I’ve been waiting all year to use it.”':'“Your poster’s beside the cinnamon buns. You’ve got the biggest audience here.”',
+    skill(p.talk?'Beat the gong':'Pitch between bites','Answer the crowd to publish paper two.','party','crowd',(s,n)=>{
       apply(s,s.talk?{rep:5}:{bonds:8});s.viral=n===3;publish(s,'Autumn Symposium',n>1?1:0)
       return n===3?'You went viral! Paper two published.':'Paper two published in the proceedings!'
     }))
@@ -129,20 +129,20 @@ export function sceneFor(p){
     c('Dance with a zero-proof spritz','Leave before the dean finds the group chat.','date',{life:12,joy:10,bonds:7},'A perfect exit.',s=>{s.danced=true}),
     c('Network by the coat rack','Meet the grant panel. Miss the last bus.','date',{rep:10,life:-10,funds:250},'A very profitable coat rack.',s=>s.network=true))
   case 'date':return scene('Harbour lights','A night off',
-    'A few people ask to see you again. Pick a date or keep it friendly. Your choice matters if a job takes you away.',
+    'The last ferry leaves at midnight. Who would you like to spend the evening with?',
     ...Object.entries(partners).map(([k,[who,help]])=>c('Date '+who,help,'study',{joy:8,bonds:10},'A second date with '+who+'!',s=>{s.partner=k;record(s,'Off the record')})),
     c('Friends and late-night noodles','Stay single and put down roots.','study',{life:8,bonds:8},'You found your people.'))
   case 'study':return scene('Mika · Lab','Scooped!',
-    'A rival just posted your entire idea. There’s still time to turn “'+title+'” into a replication.',
+    '“A rival beat us to ‘'+title+'’. For paper three, let’s see if we get the same result.”',
     c('Team up with the rival','Share credit. Gather just four samples.','field',{bonds:10,joy:5},'Four gold samples needed.',s=>{s.team=true}),
     c('Lead an independent study','Collect six samples for a citation bonus.','field',{rep:8,life:-6},'Six gold samples needed.',s=>{s.team=false;s.quality+=3}))
   case 'data':return scene('Noor · Library','A suspicious spreadsheet',
-    'Someone sorted the dates without sorting the data. A breakthrough for time travel, if true.',
+    '“Someone sorted just the dates. According to this, we started fieldwork in 1908.”',
     skill('Repair the dataset','Match the labels before the deadline.','third','sort'),
     c('Hire a data steward','Better documentation. More sleep.','third',{funds:-400,life:8},'File names now make sense.',s=>{s.quality+=2}))
   case 'third':return scene('Dr. Quist','The last chapter',
-    'Your thesis is one upload away. The submission portal accepts PDF, patience and exact multiples of 2 MB.',
-    c('Publish in Open Letters','Open access boosts citations.','viva',{funds:-600},'Paper three published!',paper('Open Letters',2)),
+    '“One last paper and you can defend your thesis. I’ve started warming up the printer.”',
+    c('Publish in Open Letters','Spend research funding for extra citations.','viva',{funds:-600},'Paper three published!',paper('Open Letters',2)),
     c('Deposit the free preprint','Keep your funding and share the accepted version.','viva',{bonds:5},'Your thesis is ready!',paper('Journal of Solid Work')))
   case 'viva':return scene('Prof. Brandvold','The defence',
     '“I said it would be quick.” The committee has three questions. Juno is sitting on your notes.',
@@ -150,35 +150,35 @@ export function sceneFor(p){
       s.doctor=true;record(s,'Dr. '+s.name);apply(s,{joy:12,cites:1})
       return 'Congratulations, Dr. '+s.name+'! '+n+'/3 · Hat unlocked'
     }))
-  case 'jobs':return scene('Dr. Kofi · Two offers','Stay or move?',
-    (p.partner?p.partner+' wants to talk about the future. ':'')+'Northport offers a funded postdoc. Lindenhaven offers a short contract near your friends.',
+  case 'jobs':return scene('Harbour · Two offers','Stay or move?',
+    'A bigger lab in snowy Northport or a short contract in Lindenhaven? '+(p.partner?p.partner+' hopes you’ll stay.':'Your friends saved you a seat at the café.'),
     c('Move to Northport','Snow, a new campus and a larger lab budget.','move',{funds:1400,rep:7,life:-10},'Welcome to Northport!',s=>{s.town='Northport';s.pos=[0,12];record(s,'Northern lights')}),
     c('Stay in Lindenhaven','Keep your community. Build something with Rosa.','stay',{bonds:12,life:9},'The café saved you a seat.'))
-  case 'move':return scene('Greta · International office','The two-body problem',
-    partnerName(p)+(cityLove(p)?' has a business back home.':' can visit by train. The last train leaves at 16:01.')+' Your contract includes one relocation allowance.',
-    c('Spend it on visits','Protect the relationship.','fund',{funds:-600,bonds:15,joy:8},'A train ticket and a promise.'),
+  case 'move':return scene('Greta · Northport','The two-body problem',
+    '“'+partnerName(p)+(cityLove(p)?' can’t leave work back home.':' can visit by train.')+' Your moving grant covers visits or a microscope. Which one?”',
+    c('Spend it on visits','Make time for '+(p.partner||'your friends')+'.','fund',{funds:-600,bonds:15,joy:8},'A train ticket and a promise.'),
     c('Buy lab equipment',p.partner?'Long distance becomes a friendship.':'The group chat goes quiet.','fund',{rep:9,bonds:-15,joy:-8},'You have an excellent microscope.',s=>{s.partner='';s.equipment=true}))
   case 'stay':return scene('Rosa · Steady State Café','A side project',
-    (p.partner==='Rosa'?'“Our third date is technically a business meeting.” ':'')+'Rosa and Sam have an idea for predicting journal decisions from the sound of the editor’s keyboard.',
+    '“'+(p.partner==='Rosa'?'Our third date is a business meeting. ':'')+'Sam thinks we can predict rejection from the sound of an editor typing. Want in?”',
     c('Build the prototype','Unlock the founder path. Sacrifice weekends.','fund',{life:-9,bonds:5},'Your first customer is Reviewer #2.',s=>s.startup=true),
     c('Protect the weekend','No email until Monday.','fund',{life:15,joy:12},'Sunday belongs to you.'))
   case 'fund':return scene('Sam · Research Council','Grant roulette',
-    '“The panel wants impact, feasibility and a budget in a spreadsheet that doesn’t open.” Two stars win. A contact or new equipment counts as one.',
-    skill('Pitch the panel','Time your answers to win €1,500 after overhead.','mentor','timing',(s,n)=>{
+    '“Two stars win the grant. '+(p.network?'Your friend from the coat rack gives you one!':p.equipment?'That new microscope already earns you one!':'Aim for the green zone. The panel loves green.')+'”',
+    skill('Pitch the panel','Win 1,500 in research funding.','mentor','timing',(s,n)=>{
       s.grant=n+Number(!!(s.network||s.equipment))>=2
-      if(s.grant){apply(s,{funds:1500,rep:9});record(s,'Grant lottery winner');return 'Funded! €1,500 after overhead.'}
+      if(s.grant){apply(s,{funds:1500,rep:9});record(s,'Grant lottery winner');return 'Funded! +1,500 for your lab.'}
       return 'Excellent, but unfunded. Try the teaching route.'
     }),
     c('Join a funded consortium','Guaranteed grant. You write the reports.','mentor',{life:-12,funds:500},'Funded! You have 47 new emails.',s=>s.grant=true))
   case 'mentor':return scene('Tobias · Lecture hall','Is the exam on the exam?',
-    'Half the room is asleep. The other half has opened your slides from last year, including the solutions.',
+    '“Half the class is asleep. The other half found the answer key in your slides. Do we still have a quiz?”',
     skill('Wake up the class','Tap the right answers. Earn teaching stars.','last','crowd',(s,n)=>{s.teach=n;apply(s,{bonds:n*4});return n+' teaching stars · Class dismissed!'}))
   case 'last':return scene('Dr. Quist','Who goes first?',
     'Your student did the analysis. The dean suggested the font. Both would like first authorship.',
     c('Credit the student','A collaborator for life.','review',{bonds:15,rep:8,cites:1},'Team paper accepted!',paper('Transactions',2)),
     c('Propose joint first authors','Share the spotlight and the proof corrections.','review',{life:6,rep:6},'Equal contribution!',paper('Journal of Solid Work',1)))
   case 'review':return scene('Prof. Brandvold','Choose your future',
-    '“The committee sees your CV. I saw how you got here.” Your work and your choices opened these doors.',
+    '“You came all the way from Doodlebrook with a notebook full of ideas. Dr. '+name+', what’s next?”',
     ...endings(p).map(([role,story,ok,need])=>({...c(role,ok?story:need,'done',{xp:250},'',s=>{s.ending=role;s.epilogue=story;record(s,role)}),locked:!ok})))
   }
 }

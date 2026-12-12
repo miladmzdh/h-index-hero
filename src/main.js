@@ -1,11 +1,16 @@
 import './style.css'
+import './editor.css'
+import './dialogue.css'
 import {world} from './world.js'
 import {stops,distance,route,free} from './map.js'
 import {fields,labels,chapters,goals,fresh,apply,chapter,hIndex,cites,remaining,needed,samples,record,sceneFor,resolve} from './story.js'
 import {Sound} from './audio.js'
 import {I,esc,btn,circle,logo} from './ui.js'
 import {registerGame,installGame,isInstalled} from './install.js'
-import {load,store,api,post,milestone,sharing} from './save.js'
+import {load,store} from './save.js'
+import {shareProgress,recordCount} from './counts.js'
+import {playerOptions,playtest} from './welcome.js'
+import {beginSpeech,words,prologue} from './dialogue.js'
 import {letter} from './inbox.js'
 import {challenge} from './mini.js'
 
@@ -43,26 +48,53 @@ function stop(){
   keys.clear();stick=null;drag=null;journey=[];destination='';speed=0;dash=0
   if($('.knob'))$('.knob').style.transform=''
 }
+let shot=null,finishLine=null
+function endLine(){
+  finishLine?.();finishLine=null
+  shot=null;popup.classList.remove('scene')
+  game.removeAttribute('aria-hidden')
+  game.inert=false
+}
 function close(){
+  endLine()
   mini?.();mini=null;popup.innerHTML='';currentClose=null
   stop()
   if(mode==='play')save()
 }
 function panel(kicker,title,html,exit=close){
-  stop();currentClose=exit;toast('')
+  endLine();stop();currentClose=exit;toast('');game.inert=true
   popup.innerHTML=`<section class="card" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="header"><div><div class="kicker">${esc(kicker)}</div><h2>${esc(title)}</h2></div>${exit?circle('exit','X','Close'):''}</div>${html}</section>`
   if(exit)$('#popup [data-do=exit]').onclick=exit
 }
 const action=(id,fn)=>{const b=document.querySelector('[data-do="'+id+'"]');if(b)b.onclick=fn}
+const welcome=playerOptions({panel,action,close,toast,progress,reset:()=>{saved=null}})
+function progress(){
+  if(!saved)return
+  shareProgress(saved,welcome.shared())
+  save()
+}
+function feedbackButton(){
+  return btn('feedback',recordCount?(p.voted?'Thanks for voting!':'Would you play again?'):'Share playtest summary','MessageCircle','switch',recordCount&&p.voted?'disabled':'')
+}
+function feedback(back){playtest(p,back,{panel,action,toast,save})}
+
+function speak(speaker,text,id='',arrival=0){
+  if(id||arrival){
+    popup.classList.add('scene')
+    game.setAttribute('aria-hidden','true')
+    shot={id,arrival,card:popup.firstElementChild}
+  }
+  finishLine=beginSpeech(text,speaker,sound,opts.instant)
+}
 function controls(){
   game.innerHTML=`<div class="top">${circle('mute',opts.music||opts.sfx?'Volume2':'VolumeX','Toggle sound')}${circle('prefs','Settings','Settings')}</div>
     <div class="cover">${logo()}<div class="actions">
     ${btn('play',saved?'Continue':'Start adventure','Play','big')}
     <div class="split">${btn('help','How to play','CircleHelp','secondary')}${saved?btn('new','New game','RotateCcw','secondary'):isInstalled()?'':btn('install','Install','Smartphone','secondary')}</div>
     </div></div>`
-  action('play',()=>saved?start(saved):designer(false))
-  action('new',()=>designer(false))
+  action('play',()=>welcome.beforePlay(()=>saved?start(saved):designer(false)))
+  action('new',()=>welcome.beforePlay(()=>designer(false)))
   action('help',help);action('install',install);action('prefs',settings)
   action('mute',()=>{opts.music=opts.sfx=!(opts.music||opts.sfx);changeSound();controls()})
 }
@@ -96,144 +128,74 @@ function settings(){
     ${toggle('music','Music','Music',opts.music)}${toggle('sfx','Sound effects','Volume2',opts.sfx)}
     ${playing?toggle('zoom','Closer camera','Target',p.close)+btn('edit','Edit character','Pencil','switch'):''}
     ${btn('guide','How to play','CircleHelp','switch')}
+    ${playing?btn('replay','Replay arrival','RotateCcw','switch'):''}
     ${!isInstalled()?btn('add','Install game','Smartphone','switch'):''}
-    ${api?(playing?feedbackButton()+statsButton():'<small>Autosaves on this device. Optional sharing is available in the pause menu.</small>'):'<small class="fine">Progress saves on this device. No play statistics or email addresses are sent by this build.</small>'}
+    ${toggle('instant','Instant dialogue','MessageCircle',!!opts.instant)}
+    ${btn('privacy','Terms & privacy','BookOpen','switch')}
+    ${playing?feedbackButton():''}
     ${playing?btn('home','Save and return to title','Home','secondary'):''}
     ${btn('resume',playing?'Resume':'Done','Check')}</div>`)
-  for(const k of ['music','sfx'])action(k,()=>{opts[k]=!opts[k];changeSound();if(!playing)controls();settings()})
+  for(const k of ['music','sfx','instant'])action(k,()=>{opts[k]=!opts[k];changeSound();if(!playing)controls();settings()})
+  action('replay',()=>{sound.play('arrival');arrivalScene(1)})
   action('zoom',()=>{p.close=!p.close;save();settings()})
   action('add',install);action('guide',help);action('edit',()=>designer(true))
-  action('home',home);action('resume',close);action('privacy',privacy)
+  action('home',home);action('resume',close);action('privacy',()=>welcome.preferences(settings))
   action('feedback',()=>feedback(settings))
-}
-const serviceNote='Your save stays on this device. H-Index Hero uses ChatGPT Sites for optional submissions. No account needed.'
-const counters=api==='counters'
-const countsNote='Count API (countapi.mileshilliard.com) sees your IP. Public counts can’t be undone. No name, email or game ID is sent. No account needed.'
-function statsButton(){
-  return counters?btn('privacy','Play counts · '+(sharing(p)?'On':'Off'),'Users','switch'):btn('privacy','Play stats & updates','Mail','switch')
-}
-function offerCounts(){
-  if(!counters||p.step!=='gate'||p.countsAsked)return ''
-  return `<label class="counts-offer"><input type="checkbox" id="optCounts">
-    <span><b>Share play counts (optional)</b>
-    <small>Count this run and whether you publish, defend and finish. ${countsNote}</small></span></label>`
-}
-function setCounting(player,on){
-  player.countsAsked=true
-  player.run=on?'on':null
-  player.runService=api
-  if(on){
-    milestone(player,'start')
-    if(player.papers.length)milestone(player,'publish',player.papers.length)
-    if(player.doctor)milestone(player,'defend')
-    if(player.ending)milestone(player,'finish')
-  }
-  save()
-}
-function countSettings(){
-  const on=sharing(p)
-  panel('Always optional','Play counts',`<div class="stack">
-    <p>Count this run and whether you reach publication, defence and the ending. Your save stays on this device. You can stop sharing at any time.</p>
-    <small class="fine">${countsNote}</small>
-    ${btn('share',on?'Stop sharing':'Share play counts','Users','primary')}
-    ${btn('back','Back','','chip')}</div>`)
-  action('share',()=>{setCounting(p,!on);close();toast(on?'Future play counts are off.':'Play counts enabled for this run.')})
-  action('back',close)
-}
-function feedbackButton(){
-  return btn('feedback',p.feedbackSent?'Feedback sent':'Playtest feedback',p.feedbackSent?'Check':'MessageCircle','switch',p.feedbackSent?'disabled':'')
-}
-function feedback(back){
-  if(!api||p.feedbackSent)return
-  panel('Optional playtest feedback','Would you play again?',`<div class="stack">
-    <label><span class="label">Your role in real life (optional)</span>
-    <select id="realRole"><option value="private">Prefer not to say</option><option value="phd">PhD student</option>
-    <option value="postdoc">Postdoc</option><option value="faculty">Faculty</option><option value="other">Other</option></select></label>
-    <p>${counters?'Tap to add your answer and optional role to separate public tallies. The game doesn’t link them to each other or your progress.':'Tap to send your answer, role selection and a random feedback ID. Feedback stays separate from email and play stats.'}</p>
-    <small class="fine">${counters?countsNote:serviceNote}</small>
-    <div class="row ratings">${['Yes','Maybe','No'].map(label=>btn('rate'+label,label,'','secondary')).join('')}</div>
-    <div class="fine" id="ratingStatus" role="status"></div>
-    ${btn('skip','Back','','chip')}</div>`,back)
-  action('skip',back)
-  const player=p, role=$('#realRole'), status=$('#ratingStatus'), buttons=popup.querySelectorAll('.ratings button')
-  buttons.forEach(button=>button.onclick=async()=>{
-    buttons.forEach(b=>b.disabled=true)
-    role.disabled=true
-    status.textContent='Sending…'
-    if(!counters)player.feedbackId??=crypto.randomUUID()
-    save()
-    const ok=await post('feedback',{id:player.feedbackId,rating:button.textContent.toLowerCase(),role:role.value},player)
-    if(ok){player.feedbackSent=true;save()}
-    if(!status.isConnected)return
-    if(ok){
-      sound.play('coin')
-      back()
-      toast('Thank you for playtesting!')
-    }else{
-      status.textContent='Couldn’t send feedback. Check your connection and try again.'
-      role.disabled=false
-      buttons.forEach(b=>b.disabled=false)
-    }
-  })
-}
-function privacy(){
-  if(!api)return
-  if(counters)return countSettings()
-  panel('Always optional','Stats & updates',`<div class="stack"><small class="fine">${serviceNote}</small>
-    <p>Share a random run ID, paper count, defence and finish time with the game creator. Runs expire after 90 days. Your character and choices stay on this device.</p>
-    ${btn('share',sharing(p)?'Stop sharing and erase run':'Share this run','Star','secondary')}
-    ${api===location.origin?btn('counts','View shared run counts','Users','switch'):''}
-    <p>Request emails about H-Index Hero. The creator stores requests separately. They expire after 12 months. Unsubscribe via the link in an update.</p>
-    <input id="email" placeholder="Email address" aria-label="Email address" type="email" maxlength="254">
-    ${btn('contact','Request email updates','Mail')}</div>`)
-  action('counts',async e=>{
-    const table=e.currentTarget
-    try{
-      const data=await (await fetch('/totals')).json()
-      table.textContent='Last 90 days · '+data.starts+' shared runs · '+data.published+' published · '+data.defended+' defended · '+data.finished+' finished'
-    }catch{table.textContent='Stats unavailable offline.'}
-  })
-  action('share',async e=>{
-    const button=e.currentTarget,player=p
-    button.disabled=true
-    if(sharing(player)){
-      const run=player.run;player.run=null;save()
-      const ok=await post('forget',{run})
-      if(button.isConnected){close();toast(ok?'Sharing off. Run deleted.':'Sharing off. Deletion could not be confirmed.')}
-    }else{
-      const run=crypto.randomUUID()
-      if(await post('event',{event:'start',run,value:0})){
-        if(!button.isConnected){post('forget',{run});return}
-        player.run=run;player.runService=api;save()
-        if(player.papers.length)milestone(player,'publish',player.papers.length)
-        if(player.doctor)milestone(player,'defend')
-        if(player.ending)milestone(player,'finish',player.elapsed)
-        close();toast('Sharing enabled for this run.')
-      }
-      else if(button.isConnected){close();toast('Connection failed. Sharing stays off.')}
-    }
-  })
-  action('contact',async e=>{
-    const email=$('#email'),button=e.currentTarget
-    if(!email.value||!email.checkValidity())return toast('Enter a valid email address.')
-    button.disabled=true
-    const ok=await post('contact',{email:email.value,consent:true})
-    if(!button.isConnected)return
-    if(ok){close();toast('Request received.')}
-    else {button.disabled=false;toast('Request failed. Check the email and connection.')}
-  })
 }
 function designer(edit){
   close();mode='look';customizing=true
-  preview=edit?{...p}:fresh()
-  const swatch=(key,list)=>`<div class="spread"><b>${key==='hair'?'Hair':'Skin'}</b><div class="swatches">${list.map((c,i)=>btn(key+i,'<i style="background:'+c+'"></i>','','','aria-label="'+key+' '+(i+1)+'"')).join('')}</div></div>`
-  game.innerHTML=`<div class="setup"><div class="header"><div><div class="kicker">University of Lindenhaven</div><h2>${edit?'Edit your hero':'Create your hero'}</h2></div>${circle('cancel','X','Back')}</div>
-  <div class="stack"><div class="row"><label><span class="label">Name</span><input id="name" maxlength="20" value="${esc(preview.name)}" autocomplete="off"></label>
-  ${edit?'':'<label><span class="label">Research field</span><select id="field">'+Object.keys(fields).map(f=>'<option '+(f===preview.field?'selected':'')+'>'+f+'</option>').join('')+'</select></label>'}</div>
-  <div class="row">${btn('man','Man','','chip')}${btn('woman','Woman','','chip')}</div>
-  ${swatch('skin',['#ffbf89','#d98a59','#99533c','#6a372c'])}
-  ${swatch('hair',['#392239','#181526','#a03b20','#f8c13b'])}
-  ${btn('ready',edit?'Save changes':'Arrive on campus','GraduationCap')}</div></div>`
+  preview=edit?{...p}:fresh({arrival:1})
+  const swatch=(key,list)=>`<div class="spread"><b>${key==='hair'?'Hair':'Skin'}</b><div class="swatches">${list.map(([c,title],i)=>btn(key+i,'<i style="background:'+c+'"></i>','','','aria-label="'+title+' '+key+'"')).join('')}</div></div>`
+  game.innerHTML=`<section class="setup hero-editor" aria-labelledby="editor-title">
+    <div class="header"><div><div class="kicker">Lindenhaven University</div><h2 id="editor-title">${edit?'Edit your hero':'Create your hero'}</h2></div>${circle('cancel','X','Back')}</div>
+    <label class="hero-field hero-name">${I('Pencil',20)}<span>Hero nickname</span>
+      <input id="name" maxlength="20" value="${esc(preview.name)}" placeholder="Alex" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" dir="auto">
+    </label>
+    <div class="hero-done"><small>Pick any nickname. It stays on this device.</small>${btn('nameDone','Done','Check')}</div>
+    ${edit?'':`<label class="hero-field">${I('BookOpen',21)}<span>Research field</span>
+      <select id="field">${Object.keys(fields).map(f=>'<option '+(f===preview.field?'selected':'')+'>'+f+'</option>').join('')}</select>
+    </label>`}
+    <div class="row">${btn('man','Man','','chip')}${btn('woman','Woman','','chip')}</div>
+    <div class="hero-palette">
+      ${swatch('skin',[['#ffbf89','Light'],['#d98a59','Tan'],['#99533c','Brown'],['#6a372c','Deep brown']])}
+      ${swatch('hair',[['#392239','Brown'],['#181526','Black'],['#a03b20','Red'],['#f8c13b','Blond']])}
+    </div>
+    <div class="hero-go">${btn('ready',edit?'Save changes':'Arrive on campus','GraduationCap')}</div>
+  </section>`
+
+  // iOS can pan the visual viewport without resizing the canvas. When a
+  // keyboard takes over, give the nickname its own sheet above the keys.
+  const editor=$('.hero-editor'), name=$('#name'), vp=window.visualViewport
+  name.onfocus=()=>{
+    const height=innerHeight
+    function fit(){
+      const visible=vp?.height??innerHeight
+      const typing=Math.max(height,innerHeight)-visible>90
+      editor.classList.toggle('typing',typing)
+      if(!typing)return
+      editor.classList.toggle('shallow',visible<185)
+      editor.style.setProperty('--key-top',((vp?.offsetTop??0)+visible/2)+'px')
+      editor.style.setProperty('--key-height',visible+'px')
+    }
+    vp?.addEventListener('resize',fit)
+    vp?.addEventListener('scroll',fit)
+    window.addEventListener('resize',fit)
+    name.onblur=()=>{
+      vp?.removeEventListener('resize',fit)
+      vp?.removeEventListener('scroll',fit)
+      window.removeEventListener('resize',fit)
+      editor.classList.remove('typing','shallow')
+    }
+    fit()
+    if(!edit&&name.value==='Alex')name.select()
+  }
+  name.onkeydown=e=>{
+    if(!e.isComposing&&(e.key==='Enter'||e.key==='Escape')){
+      e.stopPropagation();e.preventDefault();name.blur()
+    }
+  }
+  $('[data-do=nameDone]').onpointerdown=e=>e.preventDefault()
+  action('nameDone',()=>name.blur())
   function sync(){
     view.dress(preview)
     for(const k of ['man','woman','skin0','skin1','skin2','skin3','hair0','hair1','hair2','hair3']){
@@ -245,7 +207,7 @@ function designer(edit){
   sync()
   action('cancel',()=>edit?start(saved):home())
   action('ready',()=>{
-    preview.name=$('#name').value.trim()||'Alex'
+    preview.name=name.value.trim()||'Alex'
     if(!edit)preview.field=$('#field').value
     if(!edit&&saved){
       panel('New game','Replace your save?',`<div class="stack"><p>This replaces ${esc(saved.name)}’s career on this device.</p>${btn('replace','Start new game','Play')}${btn('keep','Keep my save','','secondary')}</div>`)
@@ -255,8 +217,41 @@ function designer(edit){
 }
 function start(data){
   close();customizing=false;mode='play';p=saved=data;view.dress(p);save()
-  heading=Math.PI;combo=0;cooldown=0;danceUntil=0;near='';sound.play('bell')
-  hud()
+  heading=Math.PI;combo=0;cooldown=0;danceUntil=0;near=''
+  progress();hud()
+  if(p.arrival&&p.step==='gate'){
+    sound.play('arrival')
+    arrivalScene()
+  }else sound.play('bell')
+}
+function arrivalScene(replay=0){
+  const n=replay||p.arrival
+  const [speaker,title,text,caption,icon]=prologue(p)[n-1]
+  function leave(follow=false){
+    if(replay){close();hud();return}
+    delete p.arrival
+    close();hud()
+    if(follow){view.followCat();go()}
+    else toast('Tap the gold marker to meet Greta.')
+  }
+  panel(speaker,title,`<div class="stack">${words(text)}
+    <div class="reading-footer">
+      <div class="chapters" aria-label="Scene ${n} of 3">${[1,2,3].map(i=>'<i class="'+(i===n?'active':'')+'"></i>').join('')}</div>
+      ${btn('nextIntro','<span>'+(n===3&&replay?'Back to campus':caption)+'</span>',icon,'primary intro-next')}
+    </div></div>`,null)
+  currentClose=()=>leave()
+  const card=popup.firstElementChild
+  card.classList.add('arrival')
+  card.querySelector('.header').insertAdjacentHTML('beforeend',btn('skipIntro','Skip','','skip'))
+  if(n===2)sound.play('page')
+  if(n===3)sound.play('cat')
+  speak(speaker,text,'',n)
+  action('skipIntro',()=>leave())
+  action('nextIntro',()=>{
+    if(n===3)return leave(true)
+    if(replay)return arrivalScene(n+1)
+    p.arrival++;save();arrivalScene()
+  })
 }
 function hud(){
   target=goals[p.step][1]||''
@@ -284,8 +279,9 @@ function hud(){
 }
 function inbox(){
   const [subject,body,...options]=letter(p,chapter(p))
-  panel('Campus mail · Optional',subject,`<div class="stack"><p>${body}</p>
+  panel('Campus mail · Optional',subject,`<div class="stack">${words(body)}
     ${options.map(([caption,effect],i)=>btn('mail'+i,caption+rewards(effect),'','choice')).join('')}</div>`)
+  speak('Campus mail',body)
   options.forEach(([caption,effect,line],i)=>action('mail'+i,()=>{
     p.mail=chapter(p);apply(p,{...effect,xp:25});p.diary.unshift([caption,line])
     close();hud();sound.play('page');toast(line+' · +25 XP')
@@ -293,7 +289,7 @@ function inbox(){
 }
 function journal(){
   panel('Level '+(1+Math.floor(p.xp/150))+' · '+p.xp+' XP',(p.doctor?'Dr. ':'')+p.name,`<div class="stack">
-    <div class="spread"><b>${p.field}</b><span class="tag">€${p.funds}</span></div>
+    <div class="spread"><b>${p.field}</b><span class="tag">Lab funds · ${p.funds}</span></div>
     <div class="grid2">${stats.map(k=>`<div><div class="spread"><span class="line">${I(statIcon[k],17)} ${labels[k]}</span><b>${p[k]}</b></div><div class="bar"><i style="width:${p[k]}%"></i></div></div>`).join('')}</div>
     <p class="fine">${p.partner?'Dating '+p.partner:'Single'} · ${p.town} · ${Math.floor(p.elapsed/60)} min played</p>
     <div class="list"><b>Level perks</b>
@@ -304,7 +300,7 @@ function journal(){
     <div class="list"><h3>h-index ${hIndex(p)}</h3><b>${p.papers.length} papers · ${cites(p)} citations</b>
     <small>h is the number of papers with at least that many citations. Citations grow between chapters.</small></div>
     ${p.papers.map(v=>`<div class="list"><b>${v.title}</b><small>${v.venue} · ${v.cites} citations</small></div>`).join('')}
-    <h3>Achievements</h3><div class="medals">${p.badges.map(v=>'<b>'+I('Medal',16)+esc(v)+'</b>').join('')||'Your first stamp awaits.'}</div>
+    <h3>Achievements</h3><div class="medals">${p.badges.map(v=>'<b>'+I('Medal',16)+esc(v)+'</b>').join('')||'Meet Greta to earn your first badge.'}</div>
     ${p.diary.length?'<h3>Career diary</h3>'+p.diary.map(([label,result])=>'<div class="list"><b>'+esc(label)+'</b><small>'+esc(result)+'</small></div>').join(''):''}
     ${btn('edit','Edit character','Pencil','secondary')}${btn('back','Back to campus','Check')}</div>`)
   action('edit',()=>designer(true));action('back',close)
@@ -323,7 +319,7 @@ function visit(id){
   const [line,verb,change]={
     cat:['Juno removed a paragraph. In fairness, it was a bad paragraph.','Pet Juno',{joy:8,life:5}],
     cafe:['“I used to titrate acids. Now I titrate espresso.”','Order a double',{life:9,joy:6,funds:-4}],
-    gate:['“Original receipt, please.” You find one for a sandwich from 2019.','Claim reimbursement',{funds:150}],
+    gate:['“I’ve saved you the good desk. It has a window and only one nesting pigeon.”','Move in by the window',{joy:6,bonds:5}],
     hall:['“I also felt like an impostor. For the first ten years.”','Ask for advice',{rep:4,joy:4}],
     library:['“Let’s make your science readable on a phone.”','Write a thread',{cites:1,bonds:5}],
     class:['“Will this be on the exam?”','Hold office hours',{bonds:6,rep:3}],
@@ -333,8 +329,10 @@ function visit(id){
     press:['“Your paper was reviewed by three experts. One of them liked it.”','Review a paper',{rep:6,life:-3}]
   }[id]
   const spent=p.visits[id]===chapter(p)
-  panel(where,who,`<div class="stack"><p>${line}</p>${spent?'<p class="fine">Come back next chapter for another perk.</p>':rewards(change)}
+  panel(where,who,`<div class="stack">${words(line)}${spent?'<p class="fine">Come back next chapter for another perk.</p>':rewards(change)}
   ${btn('side',spent?'See you later':verb,id==='cat'?'Heart':'Check')}</div>`)
+  if(id==='cat')sound.play('cat')
+  speak(who,line,id)
   action('side',()=>{
     if(!spent&&p.funds+(change.funds||0)<0)return toast('You need a little more funding.')
     close();if(spent)return
@@ -346,29 +344,26 @@ function visit(id){
 }
 function story(){
   if(p.step==='done')return ending()
-  sound.play('talk')
   const s=sceneFor(p)
-  panel(s.speaker,s.heading,`<div class="stack"><p>${esc(s.text)}</p>${offerCounts()}
+  panel(s.speaker,s.heading,`<div class="stack">${words(s.text)}<div class="stack choices">
     ${s.choices.map((c,i)=>{
       const broke=p.funds+(c.change.funds||0)<0
-      return btn('pick'+i,`<b>${esc(c.label)}</b><small>${broke?'Need €'+(-c.change.funds)+' · You have €'+p.funds:esc(c.help)}</small>${rewards(c.change)}`,'','choice'+(i===0&&!c.locked&&!broke?' feature':''),c.locked||broke?'disabled':'')
-    }).join('')}${api&&p.step==='email'&&!p.feedbackSent?feedbackButton():''}</div>`)
-  action('feedback',()=>feedback(story))
+      return btn('pick'+i,`<b>${esc(c.label)}</b><small>${broke?'Need '+(-c.change.funds)+' · You have €'+p.funds:esc(c.help)}</small>${rewards(c.change)}`,'','choice'+(i===0&&!c.locked&&!broke?' feature':''),c.locked||broke?'disabled':'')
+    }).join('')}</div></div>`)
+  const id=['email','poster','revision','jobs','date'].includes(p.step)?'hero':target
+  speak(s.speaker,s.text,id)
   s.choices.forEach((choice,i)=>action('pick'+i,()=>{
-    if(choice.game)mini=challenge(choice.game,{panel,sound,finish:n=>choose(choice,n),back:()=>{close();story()}})
+    if(choice.game)mini=challenge(choice.game,{panel,sound,speak,finish:n=>choose(choice,n),back:()=>{close();story()}})
     else choose(choice,0)
   }))
 }
 function choose(choice,n){
-  const opt=$('#optCounts')
-  if(opt)setCounting(p,opt.checked)
   const count=p.papers.length,h=hIndex(p),level=Math.floor(p.xp/150)
   const {old,result}=resolve(p,choice,n)
   close();save();view.dress(p);hud()
   const accepted=count<p.papers.length
-  if(accepted)milestone(p,'publish',p.papers.length)
-  if(old==='viva')milestone(p,'defend')
-  if(p.ending){milestone(p,'finish',p.elapsed);sound.play('finish');return ending()}
+  if(accepted||old==='viva'||p.ending)progress()
+  if(p.ending){sound.play('finish');return ending()}
   const dance=p.danced&&old==='party'
   if(dance)danceUntil=time+2.6
   const up=h<hIndex(p)
@@ -379,13 +374,14 @@ function choose(choice,n){
 function ending(){
   const homeLife=p.partner?(p.bonds>=60?p.partner+' saved a seat for you at the celebration.':p.partner+' wants to plan a weekend away.'):'Your friends surprise you with a cardboard crown.'
   const reflection=p.life<45?'Your new contract includes protected weekends. Use them.':p.joy>=80?'You still have time to dance on Thursdays.':'You set a real out-of-office reply.'
-  panel('Dr. '+p.name+' · '+p.town,p.ending,`<div class="stack"><p>${p.epilogue}</p><p>${homeLife} ${reflection}</p>
+  panel('Dr. '+p.name+' · '+p.town,p.ending,`<div class="stack">${words(p.epilogue+' '+homeLife+' '+reflection)}
     <div class="list"><h3>${p.xp} XP · h-index ${hIndex(p)}</h3>${p.papers.length} papers · ${cites(p)} citations · ${p.badges.length} awards</div>
     ${btn('free','Explore with your crown','Trophy')}
     ${btn('again','Try a different path','RotateCcw','secondary')}
-    ${api?feedbackButton()+statsButton():''}</div>`)
+    ${feedbackButton()}</div>`)
+  speak('Epilogue',p.epilogue+' '+homeLife+' '+reflection)
   action('feedback',()=>feedback(ending))
-  action('free',()=>{close();view.celebrate()});action('again',()=>designer(false));action('privacy',privacy)
+  action('free',()=>{close();view.celebrate()});action('again',()=>designer(false))
 }
 
 function nextSpark(){
@@ -446,7 +442,7 @@ function advance(dt){
   if(speed>.08&&mag>.001){
     heading=Math.atan2(vx,vz)
     let len=dt*(time<dash?14:p.xp>=750?7.8:6.5)*speed
-    if(time>=stepAt){stepAt=time+.24;sound.play('step')}
+    const [prevX,prevZ]=p.pos
     if(auto)len=Math.min(mag,len)
     const n=Math.ceil(len/.14)
     for(let i=0;i<n;i++){
@@ -455,7 +451,10 @@ function advance(dt){
       else if(free(x2,z))p.pos[0]=x2
       else if(free(x,z2))p.pos[1]=z2
     }
-    dirty=true
+    if(prevX!==p.pos[0]||prevZ!==p.pos[1]){
+      if(time>=stepAt){stepAt=time+.24;sound.play('step',p.town==='Northport')}
+      dirty=true
+    }
   }
   if(auto&&distance(journey[0],p.pos)<.002)p.pos=journey.shift()
   nearest()
@@ -532,7 +531,11 @@ window.addEventListener('pointerdown',pointer)
 window.addEventListener('pointermove',move)
 window.addEventListener('pointerup',release)
 window.addEventListener('pointercancel',release)
-document.addEventListener('click',e=>{if(e.target.closest('button'))sound.play('click')},true)
+window.addEventListener('touchend',()=>sound.unlock(),{capture:true,passive:true})
+document.addEventListener('click',e=>{
+  sound.unlock()
+  if(e.target.closest('button'))sound.play('click')
+},true)
 window.addEventListener('keydown',e=>{
   sound.unlock()
   const k=e.key.toLowerCase()
@@ -543,6 +546,12 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(/INPUT|SELECT/.test(e.target.tagName)||e.metaKey||e.ctrlKey||e.altKey)return
+  if((k===' '||k==='enter')&&finishLine?.()){
+    e.preventDefault();return
+  }
+  if(shot?.arrival&&(k===' '||k==='enter')&&!e.repeat&&e.target.tagName!=='BUTTON'){
+    e.preventDefault();$('[data-do=nextIntro]')?.click();return
+  }
   if(mini&&!e.repeat){
     if(k===' '||['1','2','3'].includes(k)){
       e.preventDefault();$('#popup [data-do="'+(k===' '?'hit':Number(k)-1)+'"]')?.click()
@@ -572,10 +581,10 @@ function frame(now){
   previous=now
   if(document.hidden)return
   if(active()){advance(dt)}else if(mini&&!document.hidden)p.elapsed+=dt
-  if(!active()&&now-frameTime<(popup.firstChild?95:31))return
+  if(!active()&&now-frameTime<(popup.firstChild&&!shot?95:31))return
 
   frameTime=now
-  view.render(mode,customizing?preview:p,speed,heading,target,items,mode==='play'&&time<danceUntil)
+  view.render(mode,customizing?preview:p,speed,heading,target,items,mode==='play'&&time<danceUntil,shot)
   if(active())markers()
 }
 home()
