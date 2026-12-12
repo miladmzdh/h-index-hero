@@ -60,10 +60,11 @@ test('Remove a previous typed name and reporting fields without losing progress'
   assert.deepEqual([...values],[['unrelated','data']])
 })
 
-test('No telemetry, free-text fields or third-party game requests in application code',()=>{
+test('Only the isolated adult activity module may connect and no free-text fields are present',()=>{
   for(const name of readdirSync('src').filter(f=>f.endsWith('.js'))){
     const src=readFileSync('src/'+name,'utf8')
-    assert.doesNotMatch(src,/\b(fetch|sendBeacon|WebSocket|XMLHttpRequest|EventSource)\s*\(|supabase\.co|record_game_count|<textarea|<input[^>]*type=["'](?:text|email|password)/i,name)
+    if(name!=='activity.js')assert.doesNotMatch(src,/\bfetch\s*\(/,name)
+    assert.doesNotMatch(src,/\b(sendBeacon|WebSocket|XMLHttpRequest|EventSource)\s*\(|supabase\.co\b|record_game_count|<textarea|<input[^>]*type=["'](?:text|email|password)/i,name)
   }
   const pages=readFileSync('scripts/pages.mjs','utf8')
   assert.match(pages,/connect-src 'none'/)

@@ -12,12 +12,13 @@ const games={
   dragon:['Ink dragon','Fly the plane','#ded9ef','Reviewer 2 has run out of ink.']
 }
 const ids=Object.keys(games)
+export const isArcadeGame=id=>Object.hasOwn(games,id)
 const full=ids.length*3
 const stars=n=>`<span class="arc-stars" aria-label="${n} of 3 stars">${[1,2,3].map(i=>`<span class="${n>=i?'lit':''}">${I('Star',17)}</span>`).join('')}</span>`
 const score=(levels,id)=>[1,2,3].includes(levels[id])?levels[id]:0
 
 export function recordStars(id,n){
-  if(!Object.hasOwn(games,id)||![0,1,2,3].includes(n))return
+  if(!isArcadeGame(id)||![0,1,2,3].includes(n))return
   const best={...load('.stars')}
   const improved=n>score(best,id)
   if(improved)best[id]=n

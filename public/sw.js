@@ -2,7 +2,7 @@
 // exact document and the public installer assets, never API or login traffic.
 const scope = self.registration.scope
 const prefix = 'h-index-hero:' + scope + ':'
-const version = prefix + 'arcade-2'
+const version = prefix + 'arcade-3'
 const root = new URL('./', scope).href
 const index = new URL('index.html', scope).href
 const files = new Map([

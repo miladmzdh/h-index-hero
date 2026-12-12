@@ -1,6 +1,8 @@
 # H-Index Hero · Historical playtest archive
 
-Public submissions were disabled on 12 December 2026 in the dedicated H-Index Hero project. The local arcade game needs no Supabase project or environment variables. [setup.sql](setup.sql) now stops with an error so following obsolete instructions cannot create a new counter.
+For current statistics see [Play and downloads](ACTIVITY.md).
+
+Public submissions to the historical table were disabled on 12 December 2026 in the dedicated H-Index Hero project. The local arcade game needs no Supabase project or environment variables. [setup.sql](setup.sql) now stops with an error so following obsolete instructions cannot create a new counter.
 
 ## Administrator access
 

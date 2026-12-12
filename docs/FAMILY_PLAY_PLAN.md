@@ -30,7 +30,7 @@ Choose Arcade to play outside the story. Each picture shows the actual pieces a 
 2. **3D town and navigation** give recurring activities a recognisable home and one highlighted destination. Make the whole campus accessible from a map and keep the status numbers in the notebook.
 3. **Manuscript and cake** use illustrated pieces and a deliberately easy review. **Dragon** uses steering and route planning. **Lab and inbox** use short action games with a slower option. Parking and grants reward planning without a timer. A helper path lets a family keep going.
 4. **Sound and motion** leave room for conversation. Reduce footsteps, voices and celebrations, use an original sparse score and expose separate volume controls.
-5. **Player profile and privacy** use fictional heroes, plain-language rules and a privacy acknowledgement. Keep all results local. An adult provides the standalone version to players under 13.
+5. **Player profile and privacy** use fictional heroes, plain-language rules and a privacy acknowledgement. Keep all family results local. The optional adult playtest is for solo adults only. An adult provides the standalone version to players under 13.
 6. **Integration and release** check a returning save, new phone and desktop play, touch and keyboard input, every puzzle, a full career, network isolation and offline restart. Publish the tested files from this repository and verify the live links.
 
 ## The first family playtest

@@ -9,7 +9,8 @@ import {I,esc,btn,circle,logo} from './ui.js'
 import {registerGame,installGame,isInstalled} from './install.js'
 import {load,store,heroNames} from './save.js'
 import {playerOptions,offline} from './welcome.js'
-import {shelf,award,recordStars} from './arcade.js'
+import {shelf,award,recordStars,isArcadeGame} from './arcade.js'
+import {count,sharing,stopSharing} from './activity.js'
 import {beginSpeech,words,prologue} from './dialogue.js'
 import {letter} from './inbox.js'
 import {challenge} from './mini.js'
@@ -73,13 +74,28 @@ function panel(kicker,title,html,exit=close){
 const action=(id,fn)=>{const b=document.querySelector('[data-do="'+id+'"]');if(b)b.onclick=fn}
 const welcome=playerOptions({panel,action,close,toast,reset:()=>{saved=null}})
 function arcade(){
-  const back=mode==='play'?settings:close
+  const back=mode==='play'?settings:()=>{stopSharing();close()}
   const best=load('.stars')||{}
-  panel('Free play · Best stars','Campus arcade',shelf(best),back)
+  panel('Free play · Best stars','Campus arcade',welcome.button()+shelf(best),back)
+  const optOut=popup.querySelector('.stop-counts')
+  if(optOut)popup.querySelector('.header .round').before(optOut)
+  welcome.bind(arcade)
   for(const button of popup.querySelectorAll('[data-arcade]')){
     const type=button.dataset.arcade
     button.onclick=()=>practice(type)
   }
+}
+// One board opening and one confirmed finish per round, in either mode.
+// In-board retries, individual moves and star ratings stay on the device.
+function playChallenge(type,player,finish,back){
+  const arcadeRound=isArcadeGame(type)
+  const dispose=challenge(type,{panel,sound,speak,player,back,finish:stars=>{
+    if(mini!==dispose)return
+    if(arcadeRound)count('win_'+type)
+    finish(stars)
+  }})
+  mini=dispose
+  if(arcadeRound)count('play_'+type)
 }
 function practice(type){
   const leave=()=>{close();arcade()}
@@ -91,7 +107,7 @@ function practice(type){
     action('retry',()=>practice(type));action('shelf',arcade)
     action('nextGame',()=>practice(result.next))
   }
-  mini=challenge(type,{panel,sound,speak,player:fresh({field:p.field}),finish,back:leave})
+  playChallenge(type,fresh({field:p.field}),finish,leave)
 }
 
 function speak(speaker,text,id='',arrival=0){
@@ -109,15 +125,21 @@ function controls(){
     ${btn('play',saved?'Continue':'Start adventure','Play','big')}
     <div class="split">${btn('arcade','Arcade','Gamepad2','secondary arcade-open')}${saved?btn('new','New game','RotateCcw','secondary'):btn('help','How to play','CircleHelp','secondary')}</div>
     </div></div>`
-  action('play',()=>welcome.beforePlay(()=>saved?start(saved):designer(false)))
+  action('play',()=>welcome.beforePlay(()=>saved?start(saved,'continue'):designer(false)))
   action('new',()=>welcome.beforePlay(()=>designer(false)))
   action('family',()=>welcome.preferences(close))
+  if(sharing()){
+    const b=$('[data-do=family]')
+    b.textContent='Stop sharing'
+    b.setAttribute('aria-label','Stop sharing')
+    b.onclick=()=>stopSharing()
+  }
   action('arcade',()=>welcome.beforePlay(arcade))
   action('help',help);action('prefs',settings)
   action('mute',()=>{opts.music=opts.sfx=!(opts.music||opts.sfx);changeSound();controls()})
 }
 function home(){
-  close();mode='home';customizing=false;p=saved||fresh();view.dress(p);controls()
+  stopSharing();close();mode='home';customizing=false;p=saved||fresh();view.dress(p);controls()
 }
 async function install(){
   const state=await installGame()
@@ -144,11 +166,13 @@ function settings(){
   if(mode!=='play')return preferences()
   panel('Level '+Math.min(8,chapter(p)+1)+' · '+p.town,'Game paused',`<div class="stack">
     ${btn('resume','Resume','Play')}
+    ${welcome.button()}
     <div class="grid2">${btn('notes','Notebook','NotebookTabs','switch')}${btn('album','Postcards','Mail','switch')}</div>
     ${chapter(p)<8&&p.mail!==chapter(p)?btn('mail','New campus letter','Mail','switch'):''}
     ${btn('prefs','Settings','Settings','switch')}
     ${btn('arcade','Campus arcade','Gamepad2','switch')}
     ${btn('home','Save and return to title','Home','secondary')}</div>`)
+  welcome.bind(settings)
   action('resume',close);action('home',home);action('prefs',preferences)
   action('arcade',arcade)
   action('notes',journal);action('mail',inbox);action('album',postcards)
@@ -217,12 +241,13 @@ function designer(edit){
     if(!edit)preview.field=$('#field').value
     if(!edit&&saved){
       panel('New game','Replace your save?',`<div class="stack"><p>This replaces ${esc(saved.name)}’s career on this device.</p>${btn('replace','Start new game','Play')}${btn('keep','Keep my save','','secondary')}</div>`)
-      action('replace',()=>start(preview));action('keep',close)
-    }else start(preview)
+      action('replace',()=>start(preview,'start'));action('keep',close)
+    }else start(preview,edit?null:'start')
   })
 }
-function start(data){
+function start(data,event){
   close();customizing=false;mode='play';p=saved=data;view.dress(p);save()
+  if(event)count(event)
   heading=Math.PI;combo=0;cooldown=0;danceUntil=0;near=''
   hud()
   if(p.arrival&&p.step==='gate'){
@@ -279,6 +304,7 @@ function postcards(){
   action('back',settings)
 }
 function levelCard(i,result=''){
+  count('chapter_'+(i+1))
   const next=()=>{close();if(p.ending)ending()}
   panel('Level '+(i+1)+' complete · '+chapters[i],'A postcard for Pip',`<div class="stack">
     ${result?'<p class="fine">'+esc(result)+'</p>':''}${postcard(i)}
@@ -363,15 +389,18 @@ function story(){
   speak(s.speaker,s.text,id)
   if(room)shot.room=p.step
   s.choices.forEach((choice,i)=>action('pick'+i,()=>{
-    if(choice.game)mini=challenge(choice.game,{panel,sound,speak,player:p,finish:n=>choose(choice,n),back:()=>{close();story()}})
+    if(choice.game)playChallenge(choice.game,p,n=>choose(choice,n),()=>{close();story()})
     else choose(choice,0)
   }))
 }
 function choose(choice,n){
-  const count=p.papers.length,before=chapter(p)
+  const papers=p.papers.length,before=chapter(p)
   const {old,result}=resolve(p,choice,n)
   close();save();view.dress(p);hud()
-  const accepted=count<p.papers.length
+  const accepted=papers<p.papers.length
+  if(accepted&&papers===0)count('published')
+  if(old==='viva'&&p.doctor)count('defend')
+  if(old==='review'&&p.ending)count('finish')
   if(choice.game)recordStars(choice.game,n)
   const dance=p.danced&&old==='party'
   if(dance)danceUntil=time+2.6
@@ -604,5 +633,9 @@ function frame(now){
   view.render(mode,customizing?preview:p,speed,heading,target,items,mode==='play'&&time<danceUntil,shot)
   if(active())markers()
 }
+window.addEventListener('sharingchange',()=>{
+  if(mode==='home')controls()
+  if(!sharing())$('[data-do=stopCounts]')?.remove()
+})
 home()
 requestAnimationFrame(frame)

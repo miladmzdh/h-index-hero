@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 
 export default defineConfig({
   root:'src',
+  define:{__HIH_ENDPOINT__:JSON.stringify(''),__HIH_PUBLIC_KEY__:JSON.stringify('')},
   publicDir:'../public',
   envDir:'..',
   base:'./',

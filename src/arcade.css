@@ -76,3 +76,42 @@
  .welcome .fine{font-size:13px}
  .card:has(.welcome){padding:12px 14px 19px}
 }
+
+.test-link,.play-choice .read{min-height:44px;padding:4px 8px;color:#175d60;background:transparent;text-decoration:underline;text-underline-offset:3px}
+.play-choice p{font-size:16px;line-height:1.35}
+.play-choice .secondary{font-size:19px}
+.stop-counts{color:#17625b;min-height:44px;justify-content:center}
+.header .stop-counts{margin-left:auto;width:auto;font-size:15px;line-height:1.04;padding:6px 10px;gap:6px}
+@media(max-width:440px){
+ .header .stop-counts svg{display:none}
+ .header .stop-counts{max-width:76px;font-size:14px;text-align:center}
+ .header:has(.stop-counts){gap:5px}
+ .header:has(.stop-counts) .kicker{display:none}
+ .header:has(.stop-counts) h2{font-size:clamp(20px,5.75vw,24px)}
+}
+@media(max-height:650px){
+ .card:has(.play-choice){padding:12px 14px 18px}
+ .play-choice{gap:7px}
+ .play-choice .secondary{min-height:46px;font-size:17px}
+ .play-choice p{font-size:14px}
+ .test-link{font-size:14px}
+ .welcome .test-link{min-height:40px}
+}
+@media(orientation:landscape) and (max-height:520px) and (min-width:535px){
+ .welcome:has(.test-link){grid-template-columns:repeat(6,minmax(0,1fr))}
+ .welcome:has(.test-link) .agree{grid-column:span 3}
+ .welcome:has(.test-link) p,.welcome:has(.test-link) small{grid-column:1/-1}
+ .welcome:has(.test-link)>:is(a,button){grid-column:span 2;font-size:15px;line-height:1.1;padding:5px}
+ .card:has(.play-choice) .header{margin-bottom:5px}
+ .card:has(.play-choice) .kicker{display:none}
+ .card:has(.play-choice small){width:min(740px,100%);padding:8px 13px 15px}
+ .play-choice:has(small){display:grid;grid-template-columns:1.55fr 1fr;align-items:center;gap:5px 12px}
+ .play-choice>p,.play-choice>small{grid-column:1;font-size:14px;line-height:1.25}
+ .play-choice:has(small)>button{grid-column:2}
+ .play-choice .read{grid-row:1}
+ .play-choice:has(small) button:nth-last-child(2){grid-row:2}
+ .play-choice:has(small) button:last-child{grid-row:3}
+}
+@media(orientation:landscape) and (max-height:350px){
+ .play-choice>p,.play-choice>small{font-size:13px}
+}
