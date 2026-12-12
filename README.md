@@ -1,5 +1,9 @@
 # H-Index Hero
 
+**[Play H-Index Hero](https://miladmzdh.github.io/h-index-hero/)** · [Playtest results and CSV](https://miladmzdh.github.io/h-index-hero/stats.html)
+
+Share the game link with anyone. No account or installation needed. To leave a quick vote, choose **Pause → Playtest feedback** while playing.
+
 A 3D academic career game in a northern harbour town. Arrive in Lindenhaven with a questionable permit, earn a doctorate, and decide what to do with it. [The original design](docs/STORY_AND_DESIGN.md) is a longer vision. This first playable campaign condenses it into short encounters with five possible careers.
 
 ![The title screen with the university, the researcher and Juno](docs/title.jpg)
@@ -12,9 +16,9 @@ A 3D academic career game in a northern harbour town. Arrive in Lindenhaven with
   <img src="docs/campus.jpg" width="31%" alt="The campus with touch controls">
 </p>
 
-Open the hosted game in Safari on iPhone or Chrome on Android and choose **Install**. If the browser offers no install prompt, use **Share → Add to Home Screen** on iPhone or **Menu → Install app** on Android. Open the installed icon online once. A private deployment may ask for sign-in. A secure origin is needed for the offline cache and browser installation.
+Open the hosted game in Safari on iPhone or Chrome on Android and choose **Install**. If the browser offers no install prompt, use **Share → Add to Home Screen** on iPhone or **Menu → Install app** on Android. Open the installed icon online once. A secure origin is needed for the offline cache and browser installation.
 
-Start your career from the icon. **Progress saves on this device** after decisions, while moving, and when leaving the game. Your browser and installed app may have separate saves. Clearing site data or removing the app may erase the save. No account or cloud save is required by the game. The cache keeps a copy of the game shell where the host permits this. Online services and first sign-in require a connection.
+Start your career from the icon. **Progress saves on this device** after decisions, while moving, and when leaving the game. Your browser and installed app may have separate saves. Clearing site data or removing the app may erase the save. No account or cloud save is required by the game. The cache keeps a copy of the game shell where the host permits this. Sending feedback and sharing counts require a connection.
 
 - Drag on the ground or use the joystick. Tap a spot to walk there, or a person to approach and talk.
 - Tap the objective, gold marker or **Go** for directions. Collect sparks in quick succession for XP. Tap the lightning button for a dash.
@@ -48,13 +52,17 @@ npm run preview
 
 Serve the entire `dist/` directory on an HTTPS static host. The Vite build uses relative paths and supports a GitHub Pages project subdirectory. Keep all icons, the manifest and service worker next to the HTML. A development server skips service worker registration. The default production build runs with all data on the device.
 
-## Optional play statistics
+## Publish on GitHub Pages
 
-[Backend setup and private reporting](server/README.md) covers the separate Cloudflare Worker and D1 database. Set `VITE_STATS_URL` to its HTTPS origin before building the frontend. Never place a database credential in the game.
+This repository publishes from the root of `main`. Edit the template in `src/index.html`, the code in `src/` and the installation assets in `public/`. Run `npm run pages`, then commit the regenerated root `index.html` and installation assets with your changes. The game is bundled into the root document. Keep `.nojekyll`, `stats.html` and `src/counts.js` in the repository. The public dashboard uses the same counter definitions as the game.
 
-In an enabled build, choose **Pause → Play stats & updates**. Each run requires a separate opt-in. The service measures shared runs, the furthest publication, defence and finish time. It does not distinguish unique players. Declining and playing offline are supported. The game attempts to send progress when a milestone happens, so missed connections can leave gaps. Email requests require a separate action. The service sends no mail.
+## Optional playtest counts
 
-The private playtest uses a same-origin adapter with `VITE_STATS_URL=same-origin`. In addition to the Worker routes this deployment serves aggregate counts from `GET /totals` to signed-in players. Only counts appear in the game. Raw rows stay in D1. The playtest removes expired records on the next online game load. For a public release use the scheduled cleanup and rate limits in the standalone Worker and configure your contact and unsubscribe process first.
+The Pages build invites players to share play counts when they get their campus pass. Sharing starts off. Players can change this under **Pause → Play counts**. The counters record shared runs, first publications, successful defences and endings. The separate **Playtest feedback** question asks whether you would play again. You can optionally add your academic role. Voting works even when play counts are off.
+
+The game sends separate increments to [Count API](https://countapi.mileshilliard.com/) without a player ID, name, email or game save. The counter provider sees the connecting IP address. Counts are public and irreversible. Switching off sharing prevents future increments for that run. Offline and blocked requests can leave gaps. Repeat plays can count again and anyone with a counter key can change a total. Use these numbers only as a rough guide to a playtest.
+
+For private reporting on a separate deployment, see the [optional Worker and database](server/README.md). The GitHub Pages game does not use this service or collect contacts.
 
 ## Code map
 

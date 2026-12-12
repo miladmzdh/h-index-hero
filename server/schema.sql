@@ -9,6 +9,15 @@ CREATE TABLE IF NOT EXISTS runs (
 );
 CREATE INDEX IF NOT EXISTS runs_by_time ON runs(first_seen);
 
+-- A separate response ID lets a player revise their answer without identifying a run.
+CREATE TABLE IF NOT EXISTS feedback (
+  id TEXT PRIMARY KEY NOT NULL,
+  rating TEXT NOT NULL CHECK (rating IN ('yes','maybe','no')),
+  role TEXT NOT NULL CHECK (role IN ('phd','postdoc','faculty','other','private')),
+  submitted_at INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE INDEX IF NOT EXISTS feedback_by_time ON feedback(submitted_at);
+
 -- Separate requests to hear about game updates. No game data or run ID.
 CREATE TABLE IF NOT EXISTS contacts (
   email TEXT PRIMARY KEY NOT NULL COLLATE NOCASE,

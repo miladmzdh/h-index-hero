@@ -5,7 +5,7 @@ import {fields,labels,chapters,goals,fresh,apply,chapter,hIndex,cites,remaining,
 import {Sound} from './audio.js'
 import {I,esc,btn,circle,logo} from './ui.js'
 import {registerGame,installGame,isInstalled} from './install.js'
-import {load,store,api,post,milestone} from './save.js'
+import {load,store,api,post,milestone,sharing} from './save.js'
 import {letter} from './inbox.js'
 import {challenge} from './mini.js'
 
@@ -97,47 +97,130 @@ function settings(){
     ${playing?toggle('zoom','Closer camera','Target',p.close)+btn('edit','Edit character','Pencil','switch'):''}
     ${btn('guide','How to play','CircleHelp','switch')}
     ${!isInstalled()?btn('add','Install game','Smartphone','switch'):''}
-    ${api?(playing?btn('privacy','Play stats & updates','Mail','switch'):'<small>Autosaves on this device. Optional sharing is available in the pause menu.</small>'):'<small class="fine">Progress saves on this device. No play statistics or email addresses are sent by this build.</small>'}
+    ${api?(playing?feedbackButton()+statsButton():'<small>Autosaves on this device. Optional sharing is available in the pause menu.</small>'):'<small class="fine">Progress saves on this device. No play statistics or email addresses are sent by this build.</small>'}
     ${playing?btn('home','Save and return to title','Home','secondary'):''}
     ${btn('resume',playing?'Resume':'Done','Check')}</div>`)
   for(const k of ['music','sfx'])action(k,()=>{opts[k]=!opts[k];changeSound();if(!playing)controls();settings()})
   action('zoom',()=>{p.close=!p.close;save();settings()})
   action('add',install);action('guide',help);action('edit',()=>designer(true))
   action('home',home);action('resume',close);action('privacy',privacy)
+  action('feedback',()=>feedback(settings))
+}
+const serviceNote='Your save stays on this device. H-Index Hero uses ChatGPT Sites for optional submissions. No account needed.'
+const counters=api==='counters'
+const countsNote='Count API (countapi.mileshilliard.com) sees your IP. Public counts can’t be undone. No name, email or game ID is sent. No account needed.'
+function statsButton(){
+  return counters?btn('privacy','Play counts · '+(sharing(p)?'On':'Off'),'Users','switch'):btn('privacy','Play stats & updates','Mail','switch')
+}
+function offerCounts(){
+  if(!counters||p.step!=='gate'||p.countsAsked)return ''
+  return `<label class="counts-offer"><input type="checkbox" id="optCounts">
+    <span><b>Share play counts (optional)</b>
+    <small>Count this run and whether you publish, defend and finish. ${countsNote}</small></span></label>`
+}
+function setCounting(player,on){
+  player.countsAsked=true
+  player.run=on?'on':null
+  player.runService=api
+  if(on){
+    milestone(player,'start')
+    if(player.papers.length)milestone(player,'publish',player.papers.length)
+    if(player.doctor)milestone(player,'defend')
+    if(player.ending)milestone(player,'finish')
+  }
+  save()
+}
+function countSettings(){
+  const on=sharing(p)
+  panel('Always optional','Play counts',`<div class="stack">
+    <p>Count this run and whether you reach publication, defence and the ending. Your save stays on this device. You can stop sharing at any time.</p>
+    <small class="fine">${countsNote}</small>
+    ${btn('share',on?'Stop sharing':'Share play counts','Users','primary')}
+    ${btn('back','Back','','chip')}</div>`)
+  action('share',()=>{setCounting(p,!on);close();toast(on?'Future play counts are off.':'Play counts enabled for this run.')})
+  action('back',close)
+}
+function feedbackButton(){
+  return btn('feedback',p.feedbackSent?'Feedback sent':'Playtest feedback',p.feedbackSent?'Check':'MessageCircle','switch',p.feedbackSent?'disabled':'')
+}
+function feedback(back){
+  if(!api||p.feedbackSent)return
+  panel('Optional playtest feedback','Would you play again?',`<div class="stack">
+    <label><span class="label">Your role in real life (optional)</span>
+    <select id="realRole"><option value="private">Prefer not to say</option><option value="phd">PhD student</option>
+    <option value="postdoc">Postdoc</option><option value="faculty">Faculty</option><option value="other">Other</option></select></label>
+    <p>${counters?'Tap to add your answer and optional role to separate public tallies. The game doesn’t link them to each other or your progress.':'Tap to send your answer, role selection and a random feedback ID. Feedback stays separate from email and play stats.'}</p>
+    <small class="fine">${counters?countsNote:serviceNote}</small>
+    <div class="row ratings">${['Yes','Maybe','No'].map(label=>btn('rate'+label,label,'','secondary')).join('')}</div>
+    <div class="fine" id="ratingStatus" role="status"></div>
+    ${btn('skip','Back','','chip')}</div>`,back)
+  action('skip',back)
+  const player=p, role=$('#realRole'), status=$('#ratingStatus'), buttons=popup.querySelectorAll('.ratings button')
+  buttons.forEach(button=>button.onclick=async()=>{
+    buttons.forEach(b=>b.disabled=true)
+    role.disabled=true
+    status.textContent='Sending…'
+    if(!counters)player.feedbackId??=crypto.randomUUID()
+    save()
+    const ok=await post('feedback',{id:player.feedbackId,rating:button.textContent.toLowerCase(),role:role.value},player)
+    if(ok){player.feedbackSent=true;save()}
+    if(!status.isConnected)return
+    if(ok){
+      sound.play('coin')
+      back()
+      toast('Thank you for playtesting!')
+    }else{
+      status.textContent='Couldn’t send feedback. Check your connection and try again.'
+      role.disabled=false
+      buttons.forEach(b=>b.disabled=false)
+    }
+  })
 }
 function privacy(){
   if(!api)return
-  panel('Always optional','Stats & updates',`<div class="stack"><p>Share a random run ID, papers published, defence and finish time with the game creator. Runs expire after 90 days. Names and choices stay on this device.</p>
-    ${btn('share',p.run?'Stop sharing and erase run':'Share this run','Star','secondary')}
-    ${api===location.origin?'<div class="list" id="aggregate">Loading shared run counts…</div>':''}
+  if(counters)return countSettings()
+  panel('Always optional','Stats & updates',`<div class="stack"><small class="fine">${serviceNote}</small>
+    <p>Share a random run ID, paper count, defence and finish time with the game creator. Runs expire after 90 days. Your character and choices stay on this device.</p>
+    ${btn('share',sharing(p)?'Stop sharing and erase run':'Share this run','Star','secondary')}
+    ${api===location.origin?btn('counts','View shared run counts','Users','switch'):''}
     <p>Request emails about H-Index Hero. The creator stores requests separately. They expire after 12 months. Unsubscribe via the link in an update.</p>
     <input id="email" placeholder="Email address" aria-label="Email address" type="email" maxlength="254">
     ${btn('contact','Request email updates','Mail')}</div>`)
-  const table=$('#aggregate')
-  if(table)fetch('/totals').then(r=>r.json()).then(data=>{
-    table.textContent='Last 90 days · '+data.starts+' shared runs · '+data.published+' published · '+data.defended+' defended · '+data.finished+' finished'
-  }).catch(()=>{table.textContent='Stats unavailable offline.'})
+  action('counts',async e=>{
+    const table=e.currentTarget
+    try{
+      const data=await (await fetch('/totals')).json()
+      table.textContent='Last 90 days · '+data.starts+' shared runs · '+data.published+' published · '+data.defended+' defended · '+data.finished+' finished'
+    }catch{table.textContent='Stats unavailable offline.'}
+  })
   action('share',async e=>{
-    e.currentTarget.disabled=true
-    if(p.run){
-      const run=p.run;p.run=null;save()
-      const ok=await post('forget',{run});close();toast(ok?'Sharing off. Run deleted.':'Sharing off. Deletion could not be confirmed.')
+    const button=e.currentTarget,player=p
+    button.disabled=true
+    if(sharing(player)){
+      const run=player.run;player.run=null;save()
+      const ok=await post('forget',{run})
+      if(button.isConnected){close();toast(ok?'Sharing off. Run deleted.':'Sharing off. Deletion could not be confirmed.')}
     }else{
-      p.run=crypto.randomUUID();save()
-      if(await milestone(p,'start')){
-        if(p.papers.length)milestone(p,'publish',p.papers.length)
-        if(p.doctor)milestone(p,'defend')
-        if(p.ending)milestone(p,'finish',p.elapsed)
+      const run=crypto.randomUUID()
+      if(await post('event',{event:'start',run,value:0})){
+        if(!button.isConnected){post('forget',{run});return}
+        player.run=run;player.runService=api;save()
+        if(player.papers.length)milestone(player,'publish',player.papers.length)
+        if(player.doctor)milestone(player,'defend')
+        if(player.ending)milestone(player,'finish',player.elapsed)
         close();toast('Sharing enabled for this run.')
       }
-      else{p.run=null;save();close();toast('Connection failed. Sharing stays off.')}
+      else if(button.isConnected){close();toast('Connection failed. Sharing stays off.')}
     }
   })
-  action('contact',async()=>{
-    const email=$('#email')
+  action('contact',async e=>{
+    const email=$('#email'),button=e.currentTarget
     if(!email.value||!email.checkValidity())return toast('Enter a valid email address.')
-    if(await post('contact',{email:email.value,consent:true})){close();toast('Request received.')}
-    else toast('Request failed. Check the email and connection.')
+    button.disabled=true
+    const ok=await post('contact',{email:email.value,consent:true})
+    if(!button.isConnected)return
+    if(ok){close();toast('Request received.')}
+    else {button.disabled=false;toast('Request failed. Check the email and connection.')}
   })
 }
 function designer(edit){
@@ -265,17 +348,20 @@ function story(){
   if(p.step==='done')return ending()
   sound.play('talk')
   const s=sceneFor(p)
-  panel(s.speaker,s.heading,`<div class="stack"><p>${esc(s.text)}</p>
+  panel(s.speaker,s.heading,`<div class="stack"><p>${esc(s.text)}</p>${offerCounts()}
     ${s.choices.map((c,i)=>{
       const broke=p.funds+(c.change.funds||0)<0
       return btn('pick'+i,`<b>${esc(c.label)}</b><small>${broke?'Need €'+(-c.change.funds)+' · You have €'+p.funds:esc(c.help)}</small>${rewards(c.change)}`,'','choice'+(i===0&&!c.locked&&!broke?' feature':''),c.locked||broke?'disabled':'')
-    }).join('')}</div>`)
+    }).join('')}${api&&p.step==='email'&&!p.feedbackSent?feedbackButton():''}</div>`)
+  action('feedback',()=>feedback(story))
   s.choices.forEach((choice,i)=>action('pick'+i,()=>{
     if(choice.game)mini=challenge(choice.game,{panel,sound,finish:n=>choose(choice,n),back:()=>{close();story()}})
     else choose(choice,0)
   }))
 }
 function choose(choice,n){
+  const opt=$('#optCounts')
+  if(opt)setCounting(p,opt.checked)
   const count=p.papers.length,h=hIndex(p),level=Math.floor(p.xp/150)
   const {old,result}=resolve(p,choice,n)
   close();save();view.dress(p);hud()
@@ -297,8 +383,9 @@ function ending(){
     <div class="list"><h3>${p.xp} XP · h-index ${hIndex(p)}</h3>${p.papers.length} papers · ${cites(p)} citations · ${p.badges.length} awards</div>
     ${btn('free','Explore with your crown','Trophy')}
     ${btn('again','Try a different path','RotateCcw','secondary')}
-    ${api?btn('contactUs','Stats & updates','Mail','switch'):''}</div>`)
-  action('free',()=>{close();view.celebrate()});action('again',()=>designer(false));action('contactUs',privacy)
+    ${api?feedbackButton()+statsButton():''}</div>`)
+  action('feedback',()=>feedback(ending))
+  action('free',()=>{close();view.celebrate()});action('again',()=>designer(false));action('privacy',privacy)
 }
 
 function nextSpark(){

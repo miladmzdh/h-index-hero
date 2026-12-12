@@ -100,13 +100,58 @@ test('separate email requests, explicit opt-in, no enumeration and private remov
   assert.equal(db.prepare('SELECT count(*) n FROM runs').get().n, 0)
 })
 
+test('feedback allows a private role, one editable answer and no extra data', async t => {
+  const { call, db } = fixture(t)
+  const id = crypto.randomUUID()
+  const answer = { id, rating: 'yes', role: 'private' }
+  for (const bad of [{ id: 'invalid' }, { id: 'bbbcbac9-d282-11d1-80b4-00c04fd430c8' },
+                     { rating: 'probably' }, { role: 'professor' }, { role: undefined },
+                     { rating: ['yes'] }, { run }, { email }, { comment: 'unwanted' }]) {
+    assert.equal((await call('/feedback', { ...answer, ...bad })).status, 400)
+  }
+  const result = await call('/feedback', answer)
+  assert.equal(result.status, 204)
+  assert.equal(await result.text(), '')
+  db.exec('UPDATE feedback SET submitted_at=123')
+  for (const rating of ['yes', 'maybe', 'no']) {
+    for (const role of ['phd', 'postdoc', 'faculty', 'private', 'other']) {
+      assert.equal((await call('/feedback', { id: id.toUpperCase(), rating, role })).status, 204)
+    }
+  }
+  assert.deepEqual(db.prepare('SELECT * FROM feedback').all().map(row => ({ ...row })), [
+    { id, rating: 'no', role: 'other', submitted_at: 123 }
+  ])
+  assert.equal(db.prepare('SELECT count(*) n FROM runs').get().n, 0)
+  assert.equal(db.prepare('SELECT count(*) n FROM contacts').get().n, 0)
+})
+
+test('feedback requires an approved origin and JSON, uses the play limiter and has no read route', async t => {
+  const { call, db, env } = fixture(t)
+  const answer = { id: crypto.randomUUID(), rating: 'maybe', role: 'faculty' }
+  const github = 'https://miladmzdh.github.io'
+  env.GAME_ORIGINS = origin + ', ' + github
+  const preflight = await call('/feedback', undefined, 'OPTIONS', github)
+  assert.equal(preflight.status, 204)
+  assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), github)
+  assert.equal((await call('/feedback', undefined, 'GET', github)).status, 405)
+  assert.equal((await call('/feedback', answer, 'POST', github + '.example')).status, 403)
+  assert.equal((await call('/feedback', answer, 'POST', github, 'text/plain')).status, 415)
+  env.PLAYS.limit = () => ({ success: false })
+  assert.equal((await call('/feedback', answer, 'POST', github)).status, 429)
+  assert.equal(db.prepare('SELECT count(*) n FROM feedback').get().n, 0)
+})
+
 test('scheduled expiry leaves recent rows in each table', async t => {
   const { env, db, call } = fixture(t)
   await call('/event', { run, event: 'start', value: 0 })
   await call('/contact', { email, consent: true })
+  const id = crypto.randomUUID()
+  await call('/feedback', { id, rating: 'no', role: 'phd' })
+  db.exec("INSERT INTO feedback(id,rating,role,submitted_at) VALUES ('old','yes','other',unixepoch('now','-90 days'))")
   db.exec("INSERT INTO runs(id, first_seen) VALUES ('old', unixepoch('now','-91 days'))")
   db.exec("INSERT INTO contacts(email, requested_at, removal_token) VALUES ('old@example.test', unixepoch('now','-13 months'), 'old')")
   await worker.scheduled({}, env)
   assert.deepEqual(db.prepare('SELECT email FROM contacts').all().map(row => row.email), [email])
   assert.deepEqual(db.prepare('SELECT id FROM runs').all().map(row => row.id), [run])
+  assert.deepEqual(db.prepare('SELECT id FROM feedback').all().map(row => row.id), [id])
 })

@@ -1,12 +1,14 @@
 # Optional play statistics and email requests
 
-The game can run entirely on a static host. Leave `VITE_STATS_URL` unset to keep this service disconnected. Enabling it requires a separate deployment and a new frontend build. The Worker has no public reporting endpoint or mailing function.
+This optional backend is separate from the public GitHub Pages counters. Leave `VITE_STATS_URL` unset to keep this service disconnected. Enabling it requires a separate deployment and a new frontend build. The Worker has no public reporting endpoint or mailing function.
 
 ## What the numbers mean
 
 Each consenting run gets a fresh random UUID. A player who restarts five times can count five times. You can measure how many starts reach a first paper, a defence and an ending. You cannot count unique people or link an email request to a specific playthrough by ID. People who decline sharing, lose connectivity or block the service are absent or partially counted. Treat the results as directional.
 
 The **funnel** view includes only runs for which the service received a start. The publish value is the highest cumulative paper number received. It uses the first recorded finish time if a request is retried. The other milestones are flags. No device ID, referrer, IP address or browser information goes into D1. The hosting platform sees network requests and uses the connecting IP for temporary rate limits.
+
+The **feedback** table stores a replay vote and an optional role under a random ID independent of the run. The same feedback ID updates the existing vote.
 
 The **contacts** table records an email address, the UTC request time, a purpose code and a random unsubscribe token. It holds requests for H Index Hero updates only. It has no run ID. Never ask for an email to unlock gameplay or a reward. Before turning this on, publish the operator's contact details and a notice covering both choices, hosting, retention, withdrawal and deletion.
 
@@ -71,7 +73,7 @@ FROM contacts ORDER BY requested_at DESC;
 
 Include the recipient's own removal link in each message and offer a way to reply. Opening the link shows a confirmation button. Pressing it deletes the matching request without displaying any address. To handle a direct removal request, delete the matching row in the D1 console. Honor removals in any external mail system too. This service does not sync external copies. Check the current table before each mailing and avoid retaining exports.
 
-A daily job at 03:15 UTC removes runs aged 90 days and requests aged 12 months. Check trigger execution after deployment. Backups and any exports have their own retention. If disabling collection, remove the build setting and rebuild. Keep the unsubscribe endpoint and cleanup job available while you retain addresses.
+A daily job at 03:15 UTC removes runs and feedback aged 90 days and requests aged 12 months. Check trigger execution after deployment. Backups and any exports have their own retention. If disabling collection, remove the build setting and rebuild. Keep the unsubscribe endpoint and cleanup job available while you retain addresses.
 
 ## API and local tests
 
@@ -81,6 +83,7 @@ Players choose play sharing and email updates independently. The frontend sends 
 | --- | --- |
 | `/event` | `{"event":"publish","run":"<UUID v4>","value":2}`. Use `start`, `publish`, `defend` or `finish` and an integer from 0 to 999999. Finish uses elapsed seconds. |
 | `/forget` | `{"run":"<UUID v4>"}` deletes a known run. Stop future sends for that ID first. |
+| `/feedback` | `{"id":"<UUID v4>","rating":"yes","role":"private"}` accepts yes, maybe or no and phd, postdoc, faculty, other or private. |
 | `/contact` | `{"email":"reader@example.test","consent":true}` |
 | `/unsubscribe` | `{"token":"<UUID v4>"}` from the Worker-hosted confirmation page only. |
 

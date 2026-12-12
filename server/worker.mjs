@@ -38,6 +38,16 @@ async function bodyOf(request) {
 
 function statement(db, path, body) {
   const count = Object.keys(body).length
+  if (path === '/feedback') {
+    const { id, rating, role } = body
+    if (count !== 3 || !isId(id) || !['yes', 'maybe', 'no'].includes(rating) ||
+        !['phd', 'postdoc', 'faculty', 'other', 'private'].includes(role)) return
+    // Independent of the optional run ID. A retry or edit keeps the first submission date.
+    return db.prepare(`
+      INSERT INTO feedback(id,rating,role) VALUES (?1,?2,?3)
+      ON CONFLICT(id) DO UPDATE SET rating=excluded.rating, role=excluded.role
+    `).bind(id.toLowerCase(), rating, role)
+  }
   if (path === '/contact' && count === 2 && body.consent === true) {
     const email = mailbox(body.email)
     // An unsolicited repeat signup cannot change a removal link or extend retention.
@@ -110,7 +120,7 @@ export default {
     if (pathname === '/unsubscribe' && request.method === 'GET') return removalPage()
     const headers = new Headers(noStore)
     const respond = status => new Response(null, { status, headers })
-    if (!['/event', '/contact', '/forget', '/unsubscribe'].includes(pathname)) return respond(404)
+    if (!['/event', '/feedback', '/contact', '/forget', '/unsubscribe'].includes(pathname)) return respond(404)
     const allowed = pathname === '/unsubscribe' ? [origin] : env.GAME_ORIGINS.split(',').map(s => s.trim())
     const source = request.headers.get('Origin')
     if (!source || source === 'null' || !allowed.includes(source)) return respond(403)
@@ -143,6 +153,7 @@ export default {
   async scheduled(_controller, env) {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM runs WHERE first_seen <= unixepoch('now','-90 days')"),
+      env.DB.prepare("DELETE FROM feedback WHERE submitted_at <= unixepoch('now','-90 days')"),
       env.DB.prepare("DELETE FROM contacts WHERE requested_at <= unixepoch('now','-12 months')")
     ])
   }
