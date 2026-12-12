@@ -1,0 +1,21 @@
+{
+  "name": "h-index-hero-stats",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-03-01",
+  "observability": { "enabled": false },
+  "vars": {
+    "GAME_ORIGINS": "https://miladmzdh.github.io"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "h-index-hero",
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID"
+    }
+  ],
+  "ratelimits": [
+    { "name": "PLAYS", "namespace_id": "85491", "simple": { "limit": 120, "period": 60 } },
+    { "name": "SIGNUPS", "namespace_id": "85492", "simple": { "limit": 6, "period": 60 } }
+  ],
+  "triggers": { "crons": ["15 3 * * *"] }
+}
