@@ -2,17 +2,19 @@ import './style.css'
 import './editor.css'
 import './dialogue.css'
 import {world} from './world.js'
-import {stops,distance,route,free} from './map.js'
+import {stops,doorways,distance,route,free} from './map.js'
 import {fields,labels,chapters,goals,fresh,apply,chapter,hIndex,cites,remaining,needed,samples,record,sceneFor,resolve} from './story.js'
 import {Sound} from './audio.js'
 import {I,esc,btn,circle,logo} from './ui.js'
 import {registerGame,installGame,isInstalled} from './install.js'
 import {load,store} from './save.js'
-import {shareProgress,recordCount} from './counts.js'
+import {milestone,recordCount} from './counts.js'
 import {playerOptions,playtest} from './welcome.js'
 import {beginSpeech,words,prologue} from './dialogue.js'
 import {letter} from './inbox.js'
 import {challenge} from './mini.js'
+import {icon,postcard,album,mapView,shareLink} from './family.js'
+import './family.css'
 
 const $=q=>document.querySelector(q), game=$('#game'), popup=$('#popup'), canvas=$('#scene')
 const sound=new Sound(), opts=load('.prefs')||{music:true,sfx:true}
@@ -68,12 +70,7 @@ function panel(kicker,title,html,exit=close){
   if(exit)$('#popup [data-do=exit]').onclick=exit
 }
 const action=(id,fn)=>{const b=document.querySelector('[data-do="'+id+'"]');if(b)b.onclick=fn}
-const welcome=playerOptions({panel,action,close,toast,progress,reset:()=>{saved=null}})
-function progress(){
-  if(!saved)return
-  shareProgress(saved,welcome.shared())
-  save()
-}
+const welcome=playerOptions({panel,action,close,toast,reset:()=>{saved=null}})
 function feedbackButton(){
   return btn('feedback',recordCount?(p.voted?'Thanks for voting!':'Would you play again?'):'Share playtest summary','MessageCircle','switch',recordCount&&p.voted?'disabled':'')
 }
@@ -113,34 +110,58 @@ async function install(){
 }
 function help(){
   panel('Quick guide','How to play',`<div class="stack">
-    <p><b>Publish three papers, defend your thesis, then pick your future.</b> A rejection always gives you another way forward.</p>
-    <div class="list"><b>Move and explore</b>Drag the joystick or the ground. Tap a spot to walk there. Tap a person or their name to talk.</div>
-    <div class="list"><b>Follow the gold marker</b>Tap your objective for automatic directions. Gather sparks in quick succession for bonus XP.</div>
-    <div class="list"><b>Take a detour</b>Open the map to find coffee, friends and the department cat. Track your CV and wellbeing in your journal.</div>
+    <p><b>Solve a biscuit mystery, publish three papers and become a doctor.</b> Each level earns a postcard for Pip.</p>
+    <div class="list"><b>Go to your next mission</b>Tap Go or the task at the top. You can also drag the joystick, tap a path or use the map.</div>
+    <div class="list"><b>Explore a little</b>Tap a person or a door. Try the café, visit the cat or find a letter in the pause menu.</div>
+    <div class="list"><b>Need a hand?</b>Try a hint in a puzzle. You can take your time. The notebook keeps your discoveries and rewards.</div>
     <small>Keyboard · WASD or arrows to move, E to talk, Space to dash, M for map, J for journal, Esc to pause.</small>
     ${btn('got','Got it','Check')}</div>`);action('got',close)
 }
 function changeSound(){sound.set(opts);store(opts,'.prefs')}
 function settings(){
+  if(mode!=='play')return preferences()
+  panel('Level '+Math.min(8,chapter(p)+1)+' · '+p.town,'Game paused',`<div class="stack">
+    ${btn('resume','Resume','Play')}
+    <div class="grid2">${btn('notes','Notebook','NotebookTabs','switch')}${btn('album','Postcards','Mail','switch')}</div>
+    ${chapter(p)<8&&p.mail!==chapter(p)?btn('mail','New campus letter','Mail','switch'):''}
+    ${btn('prefs','Settings','Settings','switch')}
+    ${btn('shareGame','Share game link','Send','switch')}
+    ${feedbackButton()}
+    ${btn('home','Save and return to title','Home','secondary')}</div>`)
+  action('resume',close);action('home',home);action('prefs',preferences)
+  action('feedback',()=>feedback(settings));action('shareGame',()=>shareLink(toast))
+  action('notes',journal);action('mail',inbox);action('album',postcards)
+}
+function preferences(){
   const playing=mode==='play'
+  const back=playing?settings:close
   const toggle=(k,label,ic,on)=>btn(k,'<b>'+label+'</b><span class="tag '+(on?'':'off')+'">'+(on?'On':'Off')+'</span>',ic,'switch')
-  panel(playing?'Game paused':'H-Index Hero','Settings',`<div class="stack">
-    ${toggle('music','Music','Music',opts.music)}${toggle('sfx','Sound effects','Volume2',opts.sfx)}
+  const slider=(key,caption)=>`<label class="volume"><span>${caption}</span><input type="range" min="0" max="100" step="1" value="${sound[key]}" id="${key}"><output>${sound[key]}%</output></label>`
+  panel('H-Index Hero','Settings',`<div class="stack">
+    ${toggle('music','Music','Music',opts.music)}${slider('musicVolume','Music volume')}
+    ${toggle('sfx','Sound effects','Volume2',opts.sfx)}${slider('sfxVolume','Effects volume')}
     ${playing?toggle('zoom','Closer camera','Target',p.close)+btn('edit','Edit character','Pencil','switch'):''}
     ${btn('guide','How to play','CircleHelp','switch')}
     ${playing?btn('replay','Replay arrival','RotateCcw','switch'):''}
     ${!isInstalled()?btn('add','Install game','Smartphone','switch'):''}
     ${toggle('instant','Instant dialogue','MessageCircle',!!opts.instant)}
     ${btn('privacy','Terms & privacy','BookOpen','switch')}
-    ${playing?feedbackButton():''}
-    ${playing?btn('home','Save and return to title','Home','secondary'):''}
-    ${btn('resume',playing?'Resume':'Done','Check')}</div>`)
-  for(const k of ['music','sfx','instant'])action(k,()=>{opts[k]=!opts[k];changeSound();if(!playing)controls();settings()})
+    ${playing?'':btn('shareGame','Share game link','Send','switch')}
+    ${btn('resume',playing?'Back':'Done','Check')}</div>`,back)
+  action('shareGame',()=>shareLink(toast))
+  for(const key of ['musicVolume','sfxVolume']){
+    const slider=$('#'+key)
+    slider.oninput=()=>{
+      opts[key]=Number(slider.value)
+      slider.nextElementSibling.textContent=slider.value+'%'
+      changeSound()
+    }
+  }
+  for(const k of ['music','sfx','instant'])action(k,()=>{opts[k]=!opts[k];changeSound();if(!playing)controls();preferences()})
   action('replay',()=>{sound.play('arrival');arrivalScene(1)})
-  action('zoom',()=>{p.close=!p.close;save();settings()})
+  action('zoom',()=>{p.close=!p.close;save();preferences()})
   action('add',install);action('guide',help);action('edit',()=>designer(true))
-  action('home',home);action('resume',close);action('privacy',()=>welcome.preferences(settings))
-  action('feedback',()=>feedback(settings))
+  action('resume',back);action('privacy',()=>welcome.preferences(preferences))
 }
 function designer(edit){
   close();mode='look';customizing=true
@@ -151,7 +172,7 @@ function designer(edit){
     <label class="hero-field hero-name">${I('Pencil',20)}<span>Hero nickname</span>
       <input id="name" maxlength="20" value="${esc(preview.name)}" placeholder="Alex" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" dir="auto">
     </label>
-    <div class="hero-done"><small>Pick any nickname. It stays on this device.</small>${btn('nameDone','Done','Check')}</div>
+    <div class="hero-done"><small>Use a made-up name. It stays here.</small>${btn('nameDone','Done','Check')}</div>
     ${edit?'':`<label class="hero-field">${I('BookOpen',21)}<span>Research field</span>
       <select id="field">${Object.keys(fields).map(f=>'<option '+(f===preview.field?'selected':'')+'>'+f+'</option>').join('')}</select>
     </label>`}
@@ -211,14 +232,15 @@ function designer(edit){
     if(!edit)preview.field=$('#field').value
     if(!edit&&saved){
       panel('New game','Replace your save?',`<div class="stack"><p>This replaces ${esc(saved.name)}’s career on this device.</p>${btn('replace','Start new game','Play')}${btn('keep','Keep my save','','secondary')}</div>`)
-      action('replace',()=>start(preview));action('keep',close)
-    }else start(preview)
+      action('replace',()=>start(preview,true));action('keep',close)
+    }else start(preview,!edit)
   })
 }
-function start(data){
+function start(data,newCareer=false){
   close();customizing=false;mode='play';p=saved=data;view.dress(p);save()
   heading=Math.PI;combo=0;cooldown=0;danceUntil=0;near=''
-  progress();hud()
+  if(newCareer)milestone('start')
+  hud()
   if(p.arrival&&p.step==='gate'){
     sound.play('arrival')
     arrivalScene()
@@ -232,7 +254,6 @@ function arrivalScene(replay=0){
     delete p.arrival
     close();hud()
     if(follow){view.followCat();go()}
-    else toast('Tap the gold marker to meet Greta.')
   }
   panel(speaker,title,`<div class="stack">${words(text)}
     <div class="reading-footer">
@@ -256,26 +277,29 @@ function arrivalScene(replay=0){
 function hud(){
   target=goals[p.step][1]||''
   items=remaining(p)
-  let info=goals[p.step][2]
-  if(needed(p))info+=' · '+p.collected.length+'/'+needed(p)
-  const buttons=Object.entries(stops).map(([id,[,,who]])=>`<button id="at-${id}" data-place="${id}" aria-label="Visit ${esc(who)}"><span>${esc(who.replace('Prof. Brandvold','Professor'))}</span></button>`).join('')
-  game.innerHTML=`<div id="where">${buttons}</div>
-    <button class="pin" id="pin" aria-label="Go to objective">!</button>
-    <button class="hud" data-do="goal" title="Walk to objective"><span class="goalIcon">${I(needed(p)?'Sparkles':'Compass',26)}</span>
-    <span><span class="kicker">${p.town} · ${chapters[chapter(p)]}</span><span class="display">${info}</span></span></button>
-    <div class="statline">
-    <button class="juice" data-do="cv"><b>h</b> ${hIndex(p)}</button>
-    <button class="juice" data-do="xp">${I('Star',17)} ${p.xp} XP</button>
-    <button class="juice" data-do="life">${I('Heart',17)} ${p.life}</button>
-    ${p.mail!==chapter(p)&&chapter(p)<8?btn('mail','','Mail','juice inbox','aria-label="Open campus mail"'):''}</div>
-    <div class="top ingame">${circle('pause','CirclePause','Pause')}${circle('notes','NotebookTabs','Journal')}${circle('map','Map','Campus map')}</div>
+  const info=goals[p.step][2]+(needed(p)?' · '+p.collected.length+'/'+needed(p):'')
+  const place=target?stops[target][3]:'Campus'
+  const here=near&&near===target
+  game.innerHTML=`<button class="pin" id="pin" aria-label="Go to objective"></button>
+    <button class="hud" data-do="goal" title="Walk to objective"><span class="goalIcon">${I(icon[target]||'Sparkles',24)}</span>
+    <span><span class="kicker">${p.ending?'Epilogue':'Level '+(chapter(p)+1)} · ${place}</span><span class="display">${info}</span></span></button>
+    <div class="top ingame">${circle('pause','CirclePause','Pause')}</div>
     <div class="pad"><div class="knob">${I('Plus',27)}</div></div>
-    <div class="bottom">${btn('dash','','Zap','round dash','aria-label="Dash"')}${btn('act',near?'Talk':'Go',near?'MessageCircle':'Footprints','tap')}</div>
-    <div class="hint">WASD to move　·　E to talk　·　Space to dash　·　M for map</div>`
-  for(const k of ['life','notes','cv','xp'])action(k,journal)
-  action('mail',inbox);action('map',mapScreen);action('pause',settings);action('goal',go);action('act',interact);action('dash',sprint)
+    <div class="bottom">${circle('map','Map','Campus map')}${btn('act',here?'Talk':'Go',here?'MessageCircle':'Footprints','tap')}</div>`
+  action('map',mapScreen);action('pause',settings);action('goal',go);action('act',go)
   $('#pin').onclick=go
-  for(const b of document.querySelectorAll('[data-place]'))b.onclick=()=>travel(b.dataset.place)
+}
+function postcards(){
+  panel('Family album · '+chapter(p)+' / 8','Postcards to Pip',`<div class="stack">${album(p)}
+    ${btn('shareGame','Share game link','Send','secondary')}${btn('back','Back','Check')}</div>`,settings)
+  action('back',settings);action('shareGame',()=>shareLink(toast))
+}
+function levelCard(i,result=''){
+  const next=()=>{close();if(p.ending)ending()}
+  panel('Level '+(i+1)+' complete · '+chapters[i],'A postcard for Pip',`<div class="stack">
+    ${result?'<p class="fine">'+esc(result)+'</p>':''}${postcard(i)}
+    ${btn('continueLevel',p.ending?'Read my ending':'Level '+(i+2)+' · '+chapters[i+1],p.ending?'Trophy':'Footprints')}</div>`,next)
+  action('continueLevel',next)
 }
 function inbox(){
   const [subject,body,...options]=letter(p,chapter(p))
@@ -288,11 +312,11 @@ function inbox(){
   }))
 }
 function journal(){
-  panel('Level '+(1+Math.floor(p.xp/150))+' · '+p.xp+' XP',(p.doctor?'Dr. ':'')+p.name,`<div class="stack">
+  panel('Level '+Math.min(8,chapter(p)+1)+' · '+p.xp+' XP',(p.doctor?'Dr. ':'')+p.name,`<div class="stack">
     <div class="spread"><b>${p.field}</b><span class="tag">Lab funds · ${p.funds}</span></div>
     <div class="grid2">${stats.map(k=>`<div><div class="spread"><span class="line">${I(statIcon[k],17)} ${labels[k]}</span><b>${p[k]}</b></div><div class="bar"><i style="width:${p[k]}%"></i></div></div>`).join('')}</div>
     <p class="fine">${p.partner?'Dating '+p.partner:'Single'} · ${p.town} · ${Math.floor(p.elapsed/60)} min played</p>
-    <div class="list"><b>Level perks</b>
+    <div class="list"><b>Experience perks</b>
       <small>${p.xp>=150?'✓':'150 XP ·'} Shorter dash cooldown</small>
       <small>${p.xp>=450?'✓':'450 XP ·'} Wider pickup range</small>
       <small>${p.xp>=750?'✓':'750 XP ·'} Faster campus runs</small>
@@ -306,10 +330,10 @@ function journal(){
   action('edit',()=>designer(true));action('back',close)
 }
 function mapScreen(){
-  panel(p.town,'Campus map',`<div class="stack"><p>Tap a stop to walk there. Friends offer a perk each chapter.</p>
-    ${btn('track',goals[p.step][2],'Compass')}
-    <div class="grid2">${Object.entries(stops).sort((a,b)=>a[1][1]-b[1][1]||a[1][0]-b[1][0]).map(([id,[,,who,where]])=>btn('visit'+id,`<b>${where}</b><small>${who}</small>`,'','choice'+(id===target?' feature':''))).join('')}</div>
-    </div>`)
+  panel(p.town,'Campus map',`<div class="stack">
+    ${mapView(p,target)}
+    <small class="fine">The blue dot is you. Tap a place to walk there.</small>
+    ${btn('track',goals[p.step][2],'Compass')}</div>`)
   action('track',()=>{close();go()})
   for(const id in stops)action('visit'+id,()=>{close();travel(id)})
 }
@@ -348,28 +372,32 @@ function story(){
   panel(s.speaker,s.heading,`<div class="stack">${words(s.text)}<div class="stack choices">
     ${s.choices.map((c,i)=>{
       const broke=p.funds+(c.change.funds||0)<0
-      return btn('pick'+i,`<b>${esc(c.label)}</b><small>${broke?'Need '+(-c.change.funds)+' · You have €'+p.funds:esc(c.help)}</small>${rewards(c.change)}`,'','choice'+(i===0&&!c.locked&&!broke?' feature':''),c.locked||broke?'disabled':'')
+      return btn('pick'+i,`<b>${esc(c.label)}</b><small>${broke?'Need '+(-c.change.funds)+' · You have €'+p.funds:esc(c.help)}</small>`,'','choice'+(i===0&&!c.locked&&!broke?' feature':''),c.locked||broke?'disabled':'')
     }).join('')}</div></div>`)
-  const id=['email','poster','revision','jobs','date'].includes(p.step)?'hero':target
+  const room=['write','cake','revision','viva','mentor','lab'].includes(p.step)
+  const id=room||['email','poster','jobs','date'].includes(p.step)?'hero':target
   speak(s.speaker,s.text,id)
+  if(room)shot.room=p.step
   s.choices.forEach((choice,i)=>action('pick'+i,()=>{
-    if(choice.game)mini=challenge(choice.game,{panel,sound,speak,finish:n=>choose(choice,n),back:()=>{close();story()}})
+    if(choice.game)mini=challenge(choice.game,{panel,sound,speak,player:p,finish:n=>choose(choice,n),back:()=>{close();story()}})
     else choose(choice,0)
   }))
 }
 function choose(choice,n){
-  const count=p.papers.length,h=hIndex(p),level=Math.floor(p.xp/150)
+  const count=p.papers.length,before=chapter(p)
   const {old,result}=resolve(p,choice,n)
   close();save();view.dress(p);hud()
   const accepted=count<p.papers.length
-  if(accepted||old==='viva'||p.ending)progress()
-  if(p.ending){sound.play('finish');return ending()}
+  if(accepted&&count===0)milestone('published')
+  if(old==='viva')milestone('defend')
+  if(p.ending)milestone('finish')
   const dance=p.danced&&old==='party'
   if(dance)danceUntil=time+2.6
-  const up=h<hIndex(p)
-  sound.play(dance?'dance':accepted?'publish':old==='first'?'fail':up?'level':'win')
-  view.celebrate()
-  toast(result+(up&&old!=='resubmit'?' · h = '+hIndex(p):level<Math.floor(p.xp/150)?' · Level up!':''),3000)
+  const completed=chapter(p)>before
+  sound.play(p.ending?'finish':dance?'dance':accepted?'publish':old==='first'&&p.reject?'fail':completed?'level':'win')
+  if(completed)return levelCard(before,result)
+  if(accepted||old==='revision')view.celebrate()
+  if(result)toast(result,3100)
 }
 function ending(){
   const homeLife=p.partner?(p.bonds>=60?p.partner+' saved a seat for you at the celebration.':p.partner+' wants to plan a weekend away.'):'Your friends surprise you with a cardboard crown.'
@@ -377,17 +405,21 @@ function ending(){
   panel('Dr. '+p.name+' · '+p.town,p.ending,`<div class="stack">${words(p.epilogue+' '+homeLife+' '+reflection)}
     <div class="list"><h3>${p.xp} XP · h-index ${hIndex(p)}</h3>${p.papers.length} papers · ${cites(p)} citations · ${p.badges.length} awards</div>
     ${btn('free','Explore with your crown','Trophy')}
+    ${btn('shareGame','Share game link','Send','secondary')}
     ${btn('again','Try a different path','RotateCcw','secondary')}
     ${feedbackButton()}</div>`)
   speak('Epilogue',p.epilogue+' '+homeLife+' '+reflection)
-  action('feedback',()=>feedback(ending))
+  action('feedback',()=>feedback(ending));action('shareGame',()=>shareLink(toast))
   action('free',()=>{close();view.celebrate()});action('again',()=>designer(false))
 }
 
 function nextSpark(){
   return items.reduce((best,a)=>!best||distance(a,p.pos)<distance(best,p.pos)?a:best,null)
 }
-function go(){if(target)travel(target);else if(nextSpark())walk(nextSpark())}
+function go(){
+  if(target)travel(target)
+  else if(nextSpark())walk(nextSpark())
+}
 function travel(id){
   if(distance(stops[id],p.pos)<2.32){stop();visit(id);return}
   walk(stops[id],id)
@@ -414,16 +446,20 @@ function scoop(spark){
   if(p.collected.length>=needed(p)){
     if(combo>=3)record(p,'Chain reaction')
     const first=p.step==='ideas'
-    p.step=first?'intro':'data';p.collected=[];combo=0;view.celebrate();sound.play('level')
-    toast(first?'A brilliant idea! Meet the professor.':'Fieldwork complete! Check the data.')
-  }else toast((combo>1?'×'+combo+' combo · ':'')+'+'+10*combo+' XP',950)
+    p.step=first?'intro':'data';p.collected=[];combo=0;stop();sound.play('level')
+    hud();save()
+    if(first)levelCard(0)
+    else toast('Fieldwork complete! Check the data.')
+    return
+  }
   hud();save()
 }
 function nearest(){
   const name=Object.keys(stops).find(id=>distance(stops[id],p.pos)<2.28)||''
   if(near!==name){
     near=name
-    $('[data-do=act]').innerHTML=I(near?'MessageCircle':'Footprints')+(near?'Talk':'Go')
+    const here=near&&near===target
+    $('[data-do=act]').innerHTML=I(here?'MessageCircle':'Footprints')+(here?'Talk':'Go')
   }
 }
 function advance(dt){
@@ -464,32 +500,23 @@ function advance(dt){
   for(const a of items)if(distance(a,p.pos)<(p.xp>=450?1.38:1)){scoop(a);break}
   if(dirty&&time>latestAction+1.2){save();latestAction=time}
 }
-let pinMode=''
 function markers(){
   const W=innerWidth,H=innerHeight
   const pin=$('#pin'),point=target?stops[target]:nextSpark()
   if(!point||!pin)return
-  const [x,y,z]=view.project(point[0],target?2.45:1.75,point[1])
-  const safeY=H<560?116:W<=720?207:156
+  const [x,y,z]=view.project(point[0],target?2.36:1.75,point[1])
+  const safeY=$('.hud').getBoundingClientRect().bottom+32
+  const bottom=H-(H<460?85:133)
   const behind=z>1||z<0
-  const edge=behind||x<35||x>W-42||y<safeY||y>H-142
-  if(pinMode!==String(edge)||pin.dataset.state===undefined){
-    pinMode=pin.dataset.state=String(edge)
-    pin.className=edge?'pin side':'pin'
-    pin.innerHTML=edge?I('MapPin',21)+(target?stops[target][3]:'Idea'):'!'
+  const px=Math.max(28,Math.min(W-28,behind?W/2:x))
+  const py=Math.max(safeY,Math.min(bottom,behind?bottom:y))
+  const edge=px!==x||py!==y
+  if(pin.dataset.state!==String(edge)){
+    pin.dataset.state=String(edge)
+    pin.innerHTML=I(edge?'ArrowDownToLine':icon[target]||'Sparkles',22)
   }
-  const half=pin.offsetWidth/2
-  const px=edge?Math.max(half+10,Math.min(W-half-10,behind?W/2:x)):x
-  const py=edge?Math.max(safeY,Math.min(H-145,behind?H-145:y)):y+Math.sin(time*4)*4
-  pin.style.transform='translate3d('+Math.round(px-half)+'px,'+Math.round(py-23)+'px,0)'
-  for(const [id,[a,b]] of Object.entries(stops)){
-    const el=$('#at-'+id)
-    const [u,v,d]=view.project(a,id==='cat'?1.5:2.33,b)
-    const visible=d<1&&d>0&&u>39&&u<W-39&&v>safeY-14&&v<H-90&&id!==target&&distance(p.pos,[a,b])<9&&(Math.abs(u-px)>88||Math.abs(v-py)>50)
-    el.style.display=visible?'':'none'
-    if(visible)el.style.transform='translate3d('+Math.round(u)+'px,'+Math.round(v)+'px,0) translate(-50%,-50%)'
-  }
-  $('[data-do=dash]').disabled=time<cooldown
+  if(edge)pin.firstChild.style.transform='rotate('+Math.atan2(px-(behind?W/2:x),behind?1:y-py)+'rad)'
+  pin.style.transform='translate3d('+Math.round(px-23)+'px,'+Math.round(py-23)+'px,0)'
 }
 function active(){return mode==='play'&&!popup.firstChild}
 function pointer(e){
@@ -517,8 +544,13 @@ function release(e){
       const [u,v,d]=view.project(a,id==='cat'?.45:1.1,b)
       return d>0&&d<1&&Math.abs(u-x)<36&&Math.abs(v-y)<60
     })
+    const door=Object.entries(doorways).find(([,point])=>{
+      const [u,v,d]=view.project(...point)
+      return d>0&&d<1&&Math.abs(u-x)<44&&Math.abs(v-y)<65
+    })
     const spot=view.pick(x,y)
     if(person)travel(person[0])
+    else if(door)travel(door[0])
     else if(spot){
       const spark=items.find(a=>{let [u,v]=view.project(a[0],1,a[1]);return Math.hypot(u-x,v-y)<45})
       walk(spark||spot)
@@ -552,10 +584,8 @@ window.addEventListener('keydown',e=>{
   if(shot?.arrival&&(k===' '||k==='enter')&&!e.repeat&&e.target.tagName!=='BUTTON'){
     e.preventDefault();$('[data-do=nextIntro]')?.click();return
   }
-  if(mini&&!e.repeat){
-    if(k===' '||['1','2','3'].includes(k)){
-      e.preventDefault();$('#popup [data-do="'+(k===' '?'hit':Number(k)-1)+'"]')?.click()
-    }
+  if(mini){
+    if(!e.repeat&&['1','2'].includes(k))$('#popup [data-do="answer'+(Number(k)-1)+'"]')?.click()
     return
   }
   if(!active())return
@@ -575,12 +605,18 @@ document.addEventListener('visibilitychange',()=>{
 })
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();save();toast('Graphics paused. Restoring…')})
 canvas.addEventListener('webglcontextrestored',()=>location.reload())
+let resized=true
+window.addEventListener('resize',()=>{resized=true})
 function frame(now){
   requestAnimationFrame(frame)
   const dt=Math.max(.001,Math.min(.075,(now-previous)/1000))
   previous=now
   if(document.hidden)return
   if(active()){advance(dt)}else if(mini&&!document.hidden)p.elapsed+=dt
+  // The paper games own their own animation. Keep the last 3D frame
+  // under the frosted glass and give the GPU a rest until play resumes.
+  if(mini&&!resized)return
+  resized=false
   if(!active()&&now-frameTime<(popup.firstChild&&!shot?95:31))return
 
   frameTime=now

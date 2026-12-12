@@ -23,12 +23,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 #game button,#game input,#game select,.setup{pointer-events:auto}
 #popup{z-index:20;color:var(--ink);display:flex;align-items:center;justify-content:center;background:#082a446e;padding:var(--t) var(--r) var(--b) var(--l);backdrop-filter:blur(3px)}
 #popup:empty{display:none}
-.primary,.secondary,.round,.big,.hud,.plate,.mapDot,.dock,.pin,.tap,.juice{
+.primary,.secondary,.round,.big,.hud,.plate,.mapDot,.dock,.pin,.tap{
  box-shadow:0 4px 0 var(--navy),0 8px 16px #13253a35,inset 0 2px 0 #ffffff66;
  border:3px solid var(--navy)
 }
 .primary,.big,.tap,.pin{background:linear-gradient(#ffe470,#ffbd26);color:var(--ink)}
-.primary,.secondary,.big,.tap,.display,h1,h2,h3,.count,.juice{font-family:"Lilita One",sans-serif;font-weight:400}
+.primary,.secondary,.big,.tap,.display,h1,h2,h3,.count{font-family:"Lilita One",sans-serif;font-weight:400}
 .primary,.secondary{font-size:21px;min-height:54px}.secondary,.round,.plate{color:var(--ink);background:var(--paper)}
 .round{width:52px;height:52px;flex-shrink:0;border-radius:50%;padding:0}
 .top{position:absolute;top:var(--t);right:var(--r);display:flex;gap:12px;z-index:5}
@@ -80,32 +80,18 @@ p,.body{font-size:17px;line-height:1.36}
 .hud .kicker{font-size:12px;letter-spacing:1px}
 .hud .display{font-size:23px;line-height:1.05;display:block}
 .hud .goalIcon{border-radius:50%;background:#ffcf37;border:2px solid var(--navy);width:45px;height:45px;display:grid;place-items:center;flex-shrink:0}
-.statline{position:absolute;top:calc(var(--t) + 88px);left:var(--l);display:flex;gap:7px;max-width:90vw}
-.juice{display:inline-flex;align-items:center;justify-content:center;padding:5px 11px;gap:6px;border-radius:99px;background:#152f4bf5;color:white;font-size:18px;min-height:40px;border-width:2px;box-shadow:0 2px 4px #0816284d}
-.juice svg,.juice b{color:#ffda4a}
-.juice b{font-weight:400}
 .bottom{position:absolute;bottom:calc(var(--b) + 4px);right:var(--r);display:flex;align-items:flex-end;gap:13px}
 .tap{height:80px;min-width:92px;border-radius:28px;flex-direction:column;gap:2px;font-size:20px;padding:9px 17px}
-.dash{border-radius:50%;width:60px;height:60px;background:#fff5da;padding:0}
 .pad{width:120px;height:120px;border-radius:50%;background:#092b4854;border:3px solid #fffffaba;position:absolute;bottom:var(--b);left:var(--l);box-shadow:inset 0 0 0 5px #11274121;pointer-events:auto;touch-action:none;display:grid;place-items:center}
 .knob{width:57px;height:57px;background:#fff9dee7;border:3px solid var(--ink);box-shadow:0 4px 0 #142b47b8;border-radius:50%;display:grid;place-items:center;pointer-events:none}
 .pin{font-family:"Lilita One",sans-serif;font-size:26px;min-height:46px;min-width:46px;padding:0;position:absolute;left:0;top:0;pointer-events:auto;border-radius:50%;z-index:2;will-change:transform}
-.pin.side{font-size:18px;padding:7px 12px;gap:5px}
 .pin svg{width:21px}
-#where{position:absolute;inset:0;pointer-events:none}
-#where button{position:absolute;left:0;top:0;pointer-events:auto;background:transparent;padding:0;border:0;min-width:50px;min-height:56px}
-#where span{display:inline-flex;align-items:center;line-height:1;min-height:29px;padding:6px 11px;border-radius:12px;background:#102e47db;color:white;font-size:15px;font-weight:900;box-shadow:0 2px #102e47bb}
-.hint{position:absolute;bottom:calc(var(--b) + 5px);left:50%;transform:translateX(-50%);padding:9px 17px;border-radius:100px;background:#102e47d9;color:#fffceb;font-size:15px;white-space:nowrap;font-weight:900}
 .bar{height:10px;border-radius:12px;overflow:hidden;background:#e6dcbf}
 .bar i{display:block;height:100%;background:#0d9582;border-radius:12px}
 .combo{display:flex;justify-content:center;gap:12px;min-height:60px;align-items:center}
 .combo span{border-radius:14px;background:#f2e7ca;padding:11px}
 .combo span.now{background:#ffd752;outline:3px solid var(--ink)}
 .combo span.good{background:#95dfbd}
-.mini button{min-height:78px}
-.track{height:50px;position:relative;background:#efd198;border:3px solid var(--ink);border-radius:18px}
-.track b{height:100%;width:34%;position:absolute;background:#28b891}
-.track i{position:absolute;background:#fff9d6;border:3px solid var(--ink);width:15px;top:-9px;bottom:-9px;border-radius:12px;transform:translateX(-50%)}
 .medals{display:flex;flex-wrap:wrap;gap:6px}
 .medals b{font-size:14px;border:2px solid #d3a133;background:#ffe59a;padding:5px 9px;border-radius:12px;display:flex;align-items:center;gap:5px}
 @media(max-aspect-ratio:9/10){
@@ -126,10 +112,7 @@ p,.body{font-size:17px;line-height:1.36}
  .hud .goalIcon{width:36px;height:36px}
  .hud .display{font-size:19px}
  .hud .kicker{font-size:11px}
- .statline{top:calc(var(--t) + 82px);gap:4px}
- .juice{font-size:16px;min-height:35px;padding:4px 8px;gap:4px}
  .ingame.top{flex-direction:column;gap:10px}
- .hint{display:none}
  .card{padding:17px 17px 22px}
  #toast{top:auto;bottom:calc(var(--b) + 135px);font-size:16px}
  .tap{height:73px;font-size:19px;min-width:76px;padding:8px 14px}
@@ -143,19 +126,16 @@ p,.body{font-size:17px;line-height:1.36}
  .split>.secondary{min-height:42px;font-size:16px}
  .pad{width:95px;height:95px}
  .hud{padding:5px 10px;min-height:50px;max-width:55vw}.hud .display{font-size:18px}
- .statline{top:calc(var(--t) + 64px)}
- .tap{height:64px}.hint{display:none}
+ .tap{height:64px}
  .ingame.top{flex-direction:row}
  .setup{width:52%}
 }
-@media(max-width:355px){.pad{width:90px;height:90px}.knob{width:45px;height:45px}.split>.secondary{font-size:15px}.swatches{gap:4px}.dash{width:50px;height:50px}}
+@media(max-width:355px){.pad{width:90px;height:90px}.knob{width:45px;height:45px}.split>.secondary{font-size:15px}.swatches{gap:4px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.inbox{background:#ffcb35;color:var(--ink);width:45px;padding:3px}
-.inbox svg{color:var(--ink);width:20px;height:20px}
 .ratings{gap:9px;padding-block:4px}
 .ratings .secondary{min-width:0;padding:8px 4px;font-size:clamp(18px,5vw,22px)}
 #ratingStatus:empty{display:none}
-@media(max-width:365px){.statline{gap:3px}.juice{padding-inline:6px}.inbox{width:37px}.hud .kicker{letter-spacing:.3px}}
+@media(max-width:365px){.hud .kicker{letter-spacing:.3px}}
 @media(max-height:560px) and (orientation:landscape){
  #toast{top:auto;bottom:var(--b);max-width:52vw;font-size:15px}
 }

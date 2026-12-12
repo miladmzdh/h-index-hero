@@ -457,8 +457,17 @@ export function makeActor(kind='hero', {woman=false, skin=0, hair=0}={}) {
   const offset = Object.keys(styles).indexOf(kind)*1.31
   const height = ({prof:1.04,greta:.96,mika:.99,noor:.99,rosa:.96,quist:1.02,sam:1.06,kofi:1.04,student:.925})[kind] || 1
   root.scale.setScalar(height)
-  if(hero) root.userData.setHat = headwear(head)
-  root.userData.animate = (time,speed=0,cheer=0,talking=false) => {
+  let pencil
+  if(hero){
+    root.userData.setHat=headwear(head)
+    pencil=pivot(limbs[1].arm,0,-.353,.016)
+    const pen=sculpt(pencil,true)
+    pen.rod(0xe4ac4b,.021,[-.068,.042,.186],[.035,-.028,-.08])
+    pen.rod(0x28586a,.022,[-.068,.042,.186],[-.086,.055,.232])
+    pen.rod(0x403231,.012,[.035,-.028,-.08],[.045,-.032,-.112])
+    pen.finish()
+  }
+  root.userData.animate = (time,speed=0,cheer=0,talking=false,seated=false) => {
     const t=time+offset
     lip.visible=!!talking
     lip.scale.y=.25+.75*Math.abs(sin(t*16.5))
@@ -474,6 +483,12 @@ export function makeActor(kind='hero', {woman=false, skin=0, hair=0}={}) {
     head.rotation.x=-.113-.043*idle-.127*speed-.169*cheer
     head.rotation.y=.096*sin(t*1.49)*(1-speed)-.151*stride
     head.rotation.z=.049*sin(t*1.7)
+    if(pencil)pencil.visible=seated==='write'||seated==='revision'
+    if(seated){
+      body.rotation.x=.038
+      body.rotation.z=.005*idle
+      head.rotation.x=(seated==='viva'||seated==='mentor'?-.1:.075)+.03*idle
+    }
     eyes.scale.y=blink(t)
     limbs.forEach(({arm,leg},i)=>{
       const side=i?-1:1
@@ -481,6 +496,13 @@ export function makeActor(kind='hero', {woman=false, skin=0, hair=0}={}) {
       arm.rotation.z=side*(.222+.05*idle+.162*speed+1.91*cheer)
       leg.rotation.x=-stride*side*.928-.109*leap
       leg.rotation.z=side*.42*leap
+      arm.rotation.y=0
+      if(seated){
+        arm.rotation.x=-1.52+.017*idle
+        arm.rotation.y=-side*(.35+(i&&pencil?.visible?.146*sin(t*4.8):.02*idle))
+        arm.rotation.z=0
+        leg.rotation.x=-1.22
+      }
     })
   }
   root.userData.animate(0)

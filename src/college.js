@@ -6,16 +6,16 @@ export function college() {
   const { block, pane, face, around, frustum, column, sphere, finish } = masonry()
   const { PI, cos, sin } = Math
   const signs = [-1, 1]
-  const stone = 0xffe6bc, cream = 0xffefcd, sandstone = 0xd8a57f, shade = 0x96594b
-  const brick = 0xbd5038, copper = 0x247677, roof = 0x25445a, navy = 0x152840
-  const gold = 0xf6b33a, brass = 0xa26226, flag = 0x09636c
+  const stone = 0xf3ddbb, cream = 0xfff0d7, sandstone = 0xcf9e80, shade = 0x96594b
+  const brick = 0xb96852, copper = 0x39787a, roof = 0x324d61, navy = 0x152840
+  const gold = 0xe5ac4e, brass = 0xa26226, flag = 0x23666a
   const shadow = 0x512d33
   let seed = 1611
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
 
   // Keep the subtle bond pattern mostly the colour of the underlying wall.
   function bricks(w, bottom, top, z) {
-    const palette = [0xaf4735, 0xcb5d41, 0xd36643, 0xb24936, 0xa84533]
+    const palette = [0xac5f4b, 0xc9745e, 0xc47055, 0xb3644f, 0xa75a47]
     for (let row = 0; row * 0.195 < top - bottom - 0.1; ++row) {
       for (let x = -w / 2 + 0.24 + row % 2 * 0.22; x < w / 2 - 0.2; x += 0.44) {
         if (random() < 0.27) {
@@ -102,72 +102,34 @@ export function college() {
     })
   }
 
-  function hall(x, front, w, wing = false) {
-    const d = 7.72 + front
-    const z = front - d/2
+  // Just two narrow wings. The meeting house and grants office have
+  // separate roofs, entrances and paths on either side of the clock tower.
+  function wing(side) {
+    const x = 3.54*side, front = -2.482, d = 5.2, w = 2.03, z = front - d/2
     block(x, 3.125, z, w, 6.25, d, brick)
     function trim(y, h, overhang, col) {
       block(x, y, z, w+2*overhang, h, d+2*overhang, col)
     }
     trim(0.242, 0.484, 0.102, sandstone)
     trim(0.502, 0.13, 0.166, stone)
-    trim(3.12, 0.19, 0.079, sandstone)
-    trim(3.19, 0.11, 0.14, stone)
     trim(5.96, 0.23, 0.068, shade)
     trim(6.09, 0.164, 0.105, sandstone)
     trim(6.21, 0.12, 0.175, stone)
     trim(6.309, 0.1, 0.247, navy)
-    const top = wing ? 9.16 : 8.53
-    const tw = wing ? 1.62 : w, td = wing ? 2.45 : 0.42
-    // Overlapping slate courses take a little light along each edge.
-    const rows = wing ? 9 : 8
-    const lerp = THREE.MathUtils.lerp
-    for (let i=0; i<rows; i++) {
-      const a = i / rows, b = (i+1) / rows
-      frustum(x, z, lerp(6.35,top,a), lerp(6.35,top,b),
-        lerp(w+0.507,tw,a), lerp(d+0.536,td,a),
-        lerp(w+0.507,tw,b)-0.055, lerp(d+0.536,td,b)-0.055, i%2 ? 0x294a60 : roof)
-    }
-    block(x, top, z, tw+0.109, 0.134, td+0.114, copper)
+    frustum(x, z, 6.35, 8.29, w+0.507, d+0.536, 1.17, 1.68, roof)
+    block(x, 8.29, z, 1.29, 0.134, 1.81, copper)
     around(x, front, 0, () => {
       bricks(w, 0.58, 5.94, 0)
-      function bays(offset) {
-        windowBay(offset, 0.901, 2.277)
-        windowBay(offset, 3.686, 5.121)
-      }
-      if (wing) {
-        for (const bx of [-1.34, 0, 1.34]) bays(bx)
-        dormer(0, 0.168, 1.04)
-        for (const s of signs) {
-          for (let i = 0; i < 13; i++) {
-            block(s*(w/2-0.088), 0.79+i*0.416, -0.076, i%2 ? 0.256 : 0.352, 0.369, 0.256, sandstone)
-          }
-          column(s*0.721, top+0.156, -d/2+1.13, 0.028, 0.082, 0.33, brass, 8)
-          sphere(s*0.721, top+0.342, -d/2+1.13, 0.09, gold)
-        }
-      } else {
-        const s = Math.sign(x)
-        banner(s * -1.802)
-        bays(s * 0.019)
-        bays(s * 1.736)
-        for (const side of signs) dormer(side*1.32, 0.137)
-        block(s*1, 8.14, -d/2-1.073, 0.82, 2.76, 0.78, brick)
-        block(s*1, 9.35, -d/2-1.073, 0.992, 0.179, 0.907, stone)
-        for (const side of signs) {
-          column(s*1 + side*0.191, 9.682, -d/2-1.073, 0.119, 0.152, 0.465, shade, 8)
-        }
+      banner(0)
+      dormer(0, 0.128)
+    })
+    around(x+side*w/2, z, side*PI/2, () => {
+      bricks(d, 0.59, 5.94, 0)
+      for (const bx of [-1.6, 0, 1.6]) {
+        windowBay(bx, 0.901, 2.277)
+        windowBay(bx, 3.686, 5.121)
       }
     })
-    if (wing) {
-      const s = Math.sign(x)
-      around(x+s*w/2, z, s*PI/2, () => {
-        bricks(d, 0.59, 5.94, 0)
-        for (const bx of [-2.156, 0, 2.156]) {
-          windowBay(bx, 0.901, 2.277)
-          windowBay(bx, 3.686, 5.121)
-        }
-      })
-    }
   }
 
   function entrance() {
@@ -216,16 +178,7 @@ export function college() {
       for (const s of signs) {
         block(1.191*s, 4.824, 0.538, 2.751, 0.187, 1.292, copper, -s*0.411)
         block(1.191*s, 4.776, 1.193, 2.733, 0.134, 0.119, cream, -s*0.411)
-        // The college seal, an open book with a laurel on each side.
-        pane(s*0.229, 4.686, 1.112, 0.458, 0.368, flag, s*0.168)
-        pane(s*0.219, 4.723, 1.124, 0.386, 0.331, cream, s*0.168)
-        for (let i=0; i<3; i++) {
-          pane(s*0.22, 4.635+i*0.079, 1.135, 0.281, 0.024, sandstone, s*0.168)
-          pane(s*(0.596+i*0.135), 4.579+i*0.059, 1.117, 0.075, 0.167, stone, -s*0.559)
-        }
-        pane(s*0.754, 4.573, 1.127, 0.49, 0.041, cream, s*0.441)
       }
-      pane(0, 4.66, 1.148, 0.06, 0.395, brass)
     })
   }
 
@@ -298,10 +251,7 @@ export function college() {
     face(gold, [0,15.419,z], [0.872,15.604,z], [0,15.826,z])
   }
 
-  for (const s of signs) {
-    hall(s*5.339, -2.251, 5.718)
-    hall(s*10.386, -1.234, 4.698, true)
-  }
+  for (const s of signs) wing(s)
   tower()
   entrance()
   return finish()

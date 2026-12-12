@@ -1,0 +1,187 @@
+/* A quiet tabletop. The same controls stay under each untimed activity. */
+#popup .wk-card {
+  width: min(450px, 100%);
+  padding: clamp(14px, 4vw, 23px);
+  padding-bottom: clamp(18px, 4vw, 25px);
+  background: #fff9e9;
+}
+#popup .wk-card .header { margin: 0 }
+#popup .wk-card h2 { font-size: clamp(23px,6.6vw,32px) }
+.wk-card .kicker { letter-spacing: 1.15px }
+.wk-body { display: grid; gap: 12px; align-items: center; margin-top: 7px }
+.wk-tip { line-height: 1.27; font-size: 16px; max-width: 35ch }
+.wk-stage {
+  width: 100%; min-width: 0;
+  display: grid; place-items: center;
+  border-radius: 20px; padding: 14px 10px;
+  background: #e9eee2; box-shadow: inset 0 2px 3px #4852381a;
+}
+.wk-stage button {
+  padding: 0; min-width: 0; border-radius: 9px;
+  touch-action: manipulation;
+  background: transparent;
+  transition: background .16s, color .16s, box-shadow .16s;
+}
+.wk-stage button:active, .wk-stage button:hover { translate: none }
+.wk-stage button * { pointer-events: none }
+.wk-stage svg { width: 100% }
+.wk-footer { display: flex; justify-content: space-between; gap: 7px; align-items: center }
+.wk-hint {
+  padding: 9px 12px; border-radius: 24px; min-height: 46px; gap: 6px;
+  border: 2px solid #d5c9ab; background: #fffdf6; font-size: 16px;
+}
+.wk-hint svg,.wk-footer .primary svg { width: 22px; height: 22px }
+.wk-hint span { display:flex; align-items:center; gap: 2px; font-size: 15px; color: #655137 }
+.wk-hint span svg { width: 18px; height: 18px }
+.wk-footer .primary { background: #32685e; border-color: #244740; color: white; font-size: 19px; min-height: 48px; padding-inline: 16px }
+.wk-stars { display: flex; gap: 1px }
+.wk-stars svg { width: 23px; height: 23px }
+.wk-done .wk-tip { color: #1b6658; font-weight: 900 }
+
+/* A shelf of cloth-bound books or a lined sheet of graph paper. */
+.wk-shelf {
+  width: 100%; max-width: 314px;
+  padding: 6px 6px 8px; border-radius: 12px;
+  background: linear-gradient(#e7d8ba,#f6ebd6);
+  box-shadow: 0 4px #b58b61, inset 0 0 0 2px #c79d71;
+}
+.wk-shelf.graph {
+  background: repeating-linear-gradient(#dae6dd 0 1px,#fffdf5 1px 18px);
+  box-shadow: 0 4px #aac3bf, inset 0 0 0 2px #bcd2cc;
+}
+.wk-sample { max-height: 45px }
+.wk-books,.wk-slots,.wk-weights { display:grid; grid-template-columns: repeat(5,1fr) }
+.wk-books { padding: 9px 0 0 }
+.wk-stage .wk-book, .wk-stage .wk-kit { touch-action: none; cursor: grab }
+.wk-stage .wk-book { align-items: flex-end; justify-content: stretch }
+.wk-stage .wk-book svg { transform: translateY(0); transition: transform .18s }
+.wk-book[aria-pressed=true] svg, .wk-book.drag svg { transform: translateY(-10px) }
+.wk-book[aria-pressed=true], .wk-book.drop, .wk-book.drag { background: #fff9dc; outline: 2px dashed #27645f }
+.wk-slots { border-top: 4px solid #af825b; padding-top: 7px }
+.graph .wk-slots { border-top: 3px solid #577f86 }
+.wk-slots span {
+  display: grid; place-items: center; width: 28px; height: 28px;
+  font-weight: 900; color: #64503b; justify-self: center;
+  background: #fffdf7; border-radius: 50%;
+}
+.wk-slots .good { background: #337166 }
+.wk-slots .good svg { width: 18px }
+
+/* Brass scale, with a locker for each weight. */
+.wk-scale { width: 100%; max-width: 350px }
+.wk-apparatus { margin-bottom: 12px }
+.wk-round { display: flex; gap: 6px; justify-content: center; padding-bottom: 6px }
+.wk-round i { width: 20px; height: 6px; border-radius: 4px; background: #c5d3c4 }
+.wk-round .on { background: #36786e }
+.wk-weights { gap: 4px }
+.wk-stage .wk-weight { border: 2px solid #c0cdbb; box-shadow: 0 2px #a5bba4; background: #fffef4; padding: 4px 1px }
+.wk-stage .wk-weight[aria-pressed=true] { border-color: #296966; box-shadow: none; background: #b6d6c6 }
+.wk-stage .wk-weight[aria-pressed=true] svg { opacity: .44 }
+
+/* A four-column funding tray. Its icons travel with their equipment. */
+.wk-budget { width: 100%; max-width: 310px }
+.wk-board {
+  width: min(100%, 260px);
+  padding: 6px; margin: auto;
+  display: grid; grid-template-columns: repeat(4,1fr); gap: 3px;
+  background: #b6c8ba; border-radius: 16px;
+  box-shadow: inset 0 2px 2px #587c6c47;
+}
+.wk-stage .wk-cell {
+  aspect-ratio: 1; min-height: auto;
+  background: #ecf1e4; box-shadow: inset 0 2px #91a59755;
+}
+.wk-stage .wk-cell:empty::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #c1ceb9 }
+.wk-stage .wk-cell.drop { background: #ffe4a0; outline: 2px solid #a87a31 }
+.wk-piece {
+  background: #427a76; width: 100%; height: 100%; border-radius: 8px;
+  display: grid; place-items: center;
+  box-shadow: inset 0 -4px #0002,inset 0 3px #fff3;
+}
+.wk-piece-1 { background: #b5654a }
+.wk-piece-2 { background: #566a99 }
+.wk-piece svg { width: 52%; height: 58% }
+.wk-tray { display: grid; grid-template-columns: repeat(3,1fr); gap: 9px; margin-top: 14px }
+.wk-stage .wk-kit {
+  padding: 5px 0; min-height: 74px;
+  background: #fffef4;
+  border: 2px solid #ced2bc; box-shadow: 0 2px #b8c2ac;
+  border-radius: 13px;
+}
+.wk-kit span { display:grid; gap: 1px; align-content: center }
+.wk-kit i { width: clamp(14px, 4.65vw, 20px); aspect-ratio: 1 }
+.wk-kit b { border-radius: 3px; box-shadow: inset 0 -2px #0002 }
+.wk-kit svg { width: 77%; height: 82% }
+.wk-stage .wk-kit[aria-pressed=true],.wk-stage .wk-kit.drag { border-color: #236357; background: #fff1bd; box-shadow: 0 2px #236357 }
+.wk-stage .wk-kit.packed { opacity: .42; cursor: pointer }
+
+/* The active signal fills the route from the speaker to the audience. */
+.wk-link {
+  display: grid; grid-template-columns: 1fr 4.65fr 1fr;
+  width: 100%; max-width: 390px;
+}
+.wk-source, .wk-dest { position: relative; display:grid; align-items: center; height: 33.333% }
+.wk-dest { align-self: end }
+.wk-source::after,.wk-dest::before {
+  content: ''; position:absolute; width: 24%; height: 19%; top: 40.5%;
+  border-radius: 7px; background: #2f786e;
+}
+.wk-source::after { right: -9% }
+.wk-dest::before { left: -9%; background: #90745f }
+.wk-dest.linked::before { background: #2f786e }
+.wk-source svg,.wk-dest svg { width: 85% }
+.wk-dest svg { margin-left: auto }
+.wk-path { position: relative; display:grid; grid-template-columns:repeat(3, 1fr); gap: 3px }
+.wk-stage .wk-tile {
+  min-height: auto; aspect-ratio: 1;
+  background: #fff7e2; color: #977e64;
+  box-shadow: 0 2px #b8ab93,inset 0 0 0 1px #d4c6a9;
+}
+.wk-stage .wk-tile.linked { background: #c8e1d4; color: #256d60; box-shadow: 0 2px #699684,inset 0 0 0 1px #9dc3b0 }
+.wk-stage .wk-tile svg { border-radius: inherit }
+
+@media (max-width: 360px), (max-height: 665px) {
+  #popup .wk-card { padding: 13px 12px 17px }
+  .wk-stage { padding: 10px 6px }
+  .wk-body { gap: 9px }
+  .wk-tip { font-size: 15px }
+  .wk-shelf { max-width: 260px }
+  .wk-scale { max-width: 280px }
+  .wk-board { width: min(100%,212px) }
+  .wk-stage .wk-kit { min-height: 64px }
+  .wk-link { max-width: 330px }
+}
+@media (max-height: 530px) and (min-width: 528px) {
+  #popup .wk-card {
+    display: grid; grid-template-columns: minmax(0,1fr) minmax(0,55%);
+    align-items:center; gap: 10px 15px; width: min(730px,100%);
+    padding: 11px 14px 16px;
+  }
+  .wk-card .header { grid-column:1; grid-row:1 }
+  .wk-card .kicker { font-size: 11px }
+  #popup .wk-card h2 { font-size: 23px }
+  .wk-body { display: contents }
+  .wk-tip { grid-column: 1; grid-row: 2 }
+  .wk-footer { grid-column: 1; grid-row:3; flex-wrap:wrap }
+  .wk-hint { padding-inline: 8px; gap: 4px }
+  .wk-stars svg { width: 19px; height: 19px }
+  .wk-stage { grid-column: 2; grid-row:1/4; padding: 8px }
+  .wk-shelf { max-width: 243px }
+  .wk-scale { max-width: 291px }
+  .wk-link { max-width: 333px }
+  .wk-kit i { width: 16px }
+  .wk-stage .wk-kit { min-height: 59px }
+  .wk-board { max-width: 196px }
+  .wk-tray { margin-top: 8px }
+}
+@media (max-height: 353px) and (min-width: 528px) {
+  #popup .wk-card { padding:8px 11px 13px }
+  .wk-stage { padding: 4px }
+  .wk-shelf { max-width: 210px }
+  .wk-scale { max-width: 248px }
+  .wk-link { max-width: 295px }
+  .wk-board { max-width: 181px }
+  .wk-stage .wk-kit { min-height: 55px }
+  .wk-kit i { width: 13px }
+  .wk-round { padding: 0 }
+}

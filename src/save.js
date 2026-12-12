@@ -7,7 +7,7 @@ export function load(suffix=''){
     if(suffix)return p
     if(p?.version===1&&p.step in goals&&p.field in fields&&p.pos?.length===2){
       // A choice made for the old public counter must never carry over.
-      for(const field of ['run','runService','countsAsked','sharedCounts','countedVote','feedbackSent','feedbackId'])delete p[field]
+      for(const field of ['tallies','run','runService','countsAsked','sharedCounts','countedVote','feedbackSent','feedbackId'])delete p[field]
       return p
     }
   }catch{}

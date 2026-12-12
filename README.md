@@ -1,49 +1,64 @@
 # H-Index Hero
 
-**[Play H-Index Hero](https://miladmzdh.github.io/h-index-hero/)**
+**[Play H-Index Hero](https://miladmzdh.github.io/h-index-hero/)** · Free 3D browser game for families and classrooms
 
-Move from Doodlebrook to Lindenhaven with one suitcase and a PhD offer. Your supervisor has sent a senior colleague to show you around. She has four paws.
+Your little cousin Pip has a mystery. Someone took the last biscuit. You’ve just moved from Doodlebrook to Lindenhaven to start a PhD. Can you find out what happened? Your supervisor has sent a senior colleague to help. She has four paws.
 
-Play this 3D academic career game in a browser without an account or installation. The [original design](docs/STORY_AND_DESIGN.md) describes the longer-term vision. The playable campaign has five possible career endings.
+Pick one of eight fields and see how it changes the question. A biologist might ask if gulls steal biscuits. A linguist might ask what “just one biscuit” means.
 
-![The title screen with the university, the researcher and Juno](docs/title.jpg)
+![The university, the researcher and Juno](docs/title.jpg)
 
-## Play on a phone
+## Play together
+
+Open the game on a phone or computer. Use **Pause → Share game link** to invite another family. Read the story aloud while a younger player steers, draws or flies. Each level ends with a postcard home to Pip. After the first paper, ask **“If one reviewer loved your paper, why did you still have to fix it?”**
 
 <p>
   <img src="docs/hero.jpg" width="31%" alt="Creating a researcher">
   <img src="docs/arrival.jpg" width="31%" alt="The first morning in Lindenhaven">
-  <img src="docs/greta.jpg" width="31%" alt="Greta explains how to find the golden ideas">
+  <img src="docs/greta.jpg" width="31%" alt="Meeting Greta at the campus gate">
 </p>
 
-Open the hosted game in Safari on iPhone or Chrome on Android and choose **Install**. If the browser offers no install prompt, use **Share → Add to Home Screen** on iPhone or **Menu → Install app** on Android. Open the installed icon online once. A secure origin is needed for the offline cache and browser installation.
+- Tap **Go** or the current task to walk to your next stop. Tap a person to talk, drag to move or pick a destination on the map.
+- Tap dialogue to reveal the line at once. Settings has **Instant dialogue** and separate controls for the original music and sound effects.
+- Pause to open your **Notebook**, reread **Postcards**, or use Settings to edit your character and take a closer camera view.
+- On a keyboard use WASD or arrows to move, E to talk, Space to dash, M for the map, J for the notebook and Esc to pause.
 
-Start your career from the icon. **Progress saves on this device** after decisions, while moving, and when leaving the game. Your browser and installed app may have separate saves. Clearing site data or removing the app may erase the save. No account or cloud save is required by the game. The cache keeps a copy of the game shell where the host permits this. Sending feedback and sharing counts require a connection.
+**To install on a phone**, open the link in Safari on iPhone or Chrome on Android and choose **Install**. You can also use **Share → Add to Home Screen** on iPhone or **Menu → Install app** on Android. Launch the icon online once to cache the game for offline play where supported.
 
-- Tap a conversation to reveal the whole line, or turn on **Instant dialogue** in Settings. Returning players can use **Pause → Replay arrival** without changing a save.
-- Music starts after a tap. The original score and effects are generated on the device. Music and effects can be turned off separately.
-- Drag on the ground or use the joystick. Tap a spot to walk there, or a person to approach and talk.
-- Tap the objective, gold marker or **Go** for directions. Collect sparks in quick succession for XP. Tap the lightning button for a dash.
-- Open the map for destinations and side encounters, the journal for papers and wellbeing, or the envelope for optional campus mail.
-- Pause to change sound, bring the camera closer, edit your hero or return to the title. Starting a new game asks before replacing an existing save.
-- Desktop controls use WASD or arrows, E to talk, Space to dash, M for map, J for journal and Esc for pause. Use number keys in choices during mini-games or tap the controls.
+**Progress saves on this device.** A browser and an installed app may have separate saves. Clearing site data or removing the app may erase your career. There is no cloud backup.
 
-<img src="docs/campus.jpg" width="264" alt="Exploring the campus with touch controls">
+<p>
+  <img src="docs/campus.jpg" width="31%" alt="Exploring the campus with touch controls">
+  <img src="docs/write.jpg" width="31%" alt="Sitting down at the library desk">
+  <img src="docs/dragon.jpg" width="31%" alt="Flying a paper plane to answer Reviewer 2">
+</p>
 
-## The campaign
+## Eight levels, five possible endings
 
-1. Choose a name, appearance and one of eight disciplines. Meet Greta, then recover three golden ideas scattered by Juno.
-2. Sort references, time experiments and respond to Reviewer #2. A rejected manuscript keeps its progress.
-3. Pitch a conference talk. A rejected pitch becomes a poster with different rewards. Party, network, date someone or keep it friendly.
-4. Collaborate or work solo on paper three. Answer a three-question defence and unlock a graduation cap.
-5. Take the snowy Northport job or stay in Lindenhaven. Each route brings a different decision about funding, time and relationships.
-6. Apply for a grant, teach and publish with a student. Your record unlocks careers in industry, teaching, tenure, communication or a startup. Explore the campus after the ending or try another path.
+1. **Arrival.** Meet Greta and catch the three golden sparks Juno scattered.
+2. **First paper.** Visit your supervisor, look up earlier studies at the Library and test an idea in the Lab. Draw one path through your question, evidence and results. Submit to the Journal. Reviewer 1 offers cake. Reviewer 2 is an ink dragon. Fly a paper plane to deliver three pages of proof. Use **Hint** on the manuscript or **Guide me** to let Juno fly.
+3. **Conference.** Pitch a talk at the Meeting house. A rejection gets you a poster spot by the cinnamon buns. Network or risk the biscuit dance.
+4. **Collaboration.** Work with a team or collect more samples yourself for paper three.
+5. **Defence.** Explain your findings and earn your doctorate.
+6. **Moving.** Weigh a bigger lab budget in snowy Northport against staying close to friends.
+7. **Your team.** Fit equipment into a grant budget, teach and decide how to share credit with a student.
+8. **Your future.** Choose an unlocked career in industry, teaching, tenure, science communication or a startup.
 
-The journal calculates the h-index from citation counts per paper. XP unlocks faster dashes, a wider pickup radius and faster running. Balance, reputation and connections influence available options. Optional encounters refresh each chapter. Both towns use the same navigable layout. The longer calendar, home interiors, generational simulation and full 21-person cast in the design document remain future work.
+Your h-index reflects how often other papers cite yours. Three papers with at least three citations each give you an h-index of at least three. Relationships and work-life balance also shape your choices. See the [family playtest plan](docs/FAMILY_PLAY_PLAN.md) and [original design](docs/STORY_AND_DESIGN.md).
+
+## Player profile and privacy
+
+Before play, accept the terms and acknowledge the privacy notice. Children should read both with a parent or guardian. Play as a real person using a **made-up nickname**. This version requires a local profile. You can play without a real name, email, password, sign-in or installation.
+
+- **Your hero, choices, settings and progress** stay in this browser profile. **Settings → Terms & privacy → Clear my data** removes them and your acknowledgements. Clear browser site data to remove cached files too.
+- **Online play** automatically counts new careers, first papers, defences and endings as they happen. The separate “Would you play again?” vote is voluntary. Resuming a save skips past milestones. Missed events stay uncounted.
+- **Private reports** show daily totals in a dedicated Supabase project in Stockholm. Each request sends one event label. The table has no player IDs or names. It cannot tell who played, count unique people or remove an individual contribution. GitHub Pages and Supabase may log network details such as IP addresses.
+
+Read the full [terms and privacy notice](src/notice.js) in Settings. The game may be discontinued. Future versions may require registration, sign-in or installation. See [private reporting and setup](server/supabase/README.md) for access and limits.
 
 ## Run locally
 
-Use Node 22.14 or newer and npm. The 3D engine needs WebGL 2. Models, music and sound effects are generated locally in the game. Fonts, icons and engine code ship in the build. There is no runtime CDN dependency.
+Use Node 22.14 or newer, npm and a browser with WebGL 2. Models, music and sound effects are generated on the device. Fonts, icons and engine code ship in the build.
 
 ```sh
 npm ci
@@ -54,28 +69,24 @@ npm run build
 npm run preview
 ```
 
-Serve the entire `dist/` directory on an HTTPS static host. The Vite build uses relative paths and supports a GitHub Pages project subdirectory. Keep all icons, the manifest and service worker next to the HTML. A development server skips service worker registration. The default production build runs with all data on the device.
+Without Supabase settings, development and `npm run build` keep play data local. Players can preview and manually share a text summary. The [offline reader](stats.html) totals pasted summaries without database access. The separate Worker test covers an [archived prototype](server/README.md).
+
+Serve all of `dist/` over HTTPS. Relative paths support a GitHub Pages project subdirectory. Keep the icons, manifest and service worker next to the HTML. The development server skips service worker registration.
 
 ## Publish on GitHub Pages
 
-This repository publishes from the root of `main`. Edit the template in `src/index.html`, the code in `src/` and the installation assets in `public/`. Run `npm run pages`, then commit the regenerated root `index.html` and installation assets with your changes. The game is bundled into the root document. Keep `.nojekyll` at the root.
+This repository publishes from the root of `main`. Edit the template in `src/index.html`, the code in `src/` and the installation assets in `public/`. Run `npm run pages`, then commit the regenerated root `index.html` and installation assets with your changes. The Pages script sets the public counter configuration explicitly. Keep `.nojekyll` at the root.
 
-## Terms and optional statistics
+## Browser test
 
-Before the first game, players accept the terms of play and acknowledge the privacy notice. Both remain available in Settings. **Play privately** makes no progress requests. **Play & share progress** enables daily milestone counts. Either choice gives the full game. **Settings → Terms & privacy** lets players change sharing and clear the local save. Play counts from earlier versions carry no permission into this version.
-
-The GitHub Pages build uses a dedicated Supabase project in Stockholm. A request sends one approved word for a start, first publication, defence, ending or voluntary replay vote. The game sends no name, unique identifier, profile, email address, free text or game save. Hosting services receive network information such as IP addresses. The vote is a separate choice in the pause menu or ending screen.
-
-[Private reporting and setup](server/supabase/README.md) explains the daily counts and permissions. Records are aggregate totals. Lost connections can miss events, repeat careers count again and public clients can submit inaccurate counts. Use these as playtest estimates. The game no longer uses the former public counter service. Its historic totals remain separate.
-
-In an unconfigured development build, players can share a plain-text summary manually. The [offline summary reader](stats.html) can total these pasted lines without contacting any server. It cannot access the project database.
+With Playwright and its Chromium browser available, run `npm run pages` followed by `node tests/playthrough.cjs`. Optionally set `CHROMIUM` to an installed executable. The test drives a phone-sized career from the two acknowledgements to a job offer, saves and reloads progress, and compares eight postcards with the album. It intercepts the counter requests and blocks outgoing HTTP so test runs cannot affect the live totals. It skips WebGL drawing to speed up the input checks. Review the 3D scenes separately.
 
 ## Code map
 
-- `src/welcome.js`, `src/counts.js` and `src/save.js` handle onboarding, optional reporting and local progress.
-- `src/dialogue.js`, `src/story.js` and `src/inbox.js` contain campaign decisions, rewards, publications and endings.
-- `src/world.js`, `src/scenery.js`, `src/actors.js`, `src/college.js` and `src/shops.js` draw and animate the town.
-- `src/map.js` handles collision and tap navigation. `src/main.js` coordinates input, autosave and the game loop.
-- `src/mini.js` and `src/audio.js` contain the challenges and sound design.
-- `public/` holds the installable app assets. `tests/` exercises movement, campaign progression, rewards and save data.
+- `src/welcome.js`, `src/notice.js`, `src/counts.js` and `src/save.js` handle onboarding, reporting and local progress.
+- `src/dialogue.js`, `src/story.js` and `src/inbox.js` contain decisions, rewards, publications and endings.
+- `src/world.js`, `src/scenery.js`, `src/rooms.js`, `src/actors.js`, `src/college.js` and `src/shops.js` draw and animate the town.
+- `src/family.js` contains postcards, the map and link sharing. `src/map.js` handles navigation. `src/main.js` coordinates input, autosave and the game loop.
+- `src/mini.js` connects the challenges in `src/desk.js`, `src/dragon.js` and `src/workshop.js`. `src/audio.js` generates the score and effects.
+- `public/` holds installation assets. `tests/` exercises movement, progression, puzzles, sound and saves.
 - Third-party licenses are in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).

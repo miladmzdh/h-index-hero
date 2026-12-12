@@ -1,15 +1,26 @@
 // Coordinates are in metres. The sea is south (+Z).
 export const stops = {
   gate: [0,7.1,'Greta','Campus gate','greta'],
-  hall: [0,-12.1,'Prof. Brandvold','University','prof'],
+  hall: [0,-12.1,'Prof. Brandvold','Supervisor','prof'],
   library: [-12,-7,'Noor','Library','noor'],
-  lab: [12,-7,'Mika','Research lab','mika'],
-  cafe: [-12,6,'Rosa','Steady State Café','rosa'],
-  press: [12,6,'Dr. Quist','Pagewright Press','quist'],
+  lab: [12,-7,'Mika','Lab','mika'],
+  cafe: [-12,6,'Rosa','Café','rosa'],
+  press: [12,6,'Dr. Quist','Journal','quist'],
   cat: [5.1,3.8,'Juno','Department cat','juno'],
   council: [7.6,-11.6,'Sam','Grant desk','sam'],
-  class: [-7.6,-11.6,'Tobias','Lecture steps','student'],
+  class: [-7.6,-11.6,'Tobias','Meeting house','student'],
   pier: [-4,13.2,'Dr. Kofi','Harbour','kofi']
+}
+// Facade centres in 3D space. Doors are at the edge of the walkable paths,
+// so navigation ends at the guide outside them, defined in stops above.
+export const doorways = {
+  hall:[0,1.3,-16.3],
+  class:[-7.65,1.3,-15.5],
+  council:[7.65,1.3,-15.5],
+  library:[-15.65,1.3,-10.1],
+  lab:[15.65,1.3,-10.1],
+  cafe:[-15.65,1.3,2.9],
+  press:[15.65,1.3,2.9]
 }
 export const obstacles = [
   [0,0,3.18], ...[-1,1].flatMap(s=>[

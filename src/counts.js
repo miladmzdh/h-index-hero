@@ -20,14 +20,9 @@ export function privateCounter(url,publicKey){
   }
 }
 export const recordCount=privateCounter(host,key)
-// Never retry an increment in the background. The server may have received it.
-export function shareProgress(player,enabled,send=recordCount){
-  if(!enabled||!send)return
-  const flags=player.tallies??={}
-  for(const [metric,reached] of [['start',true],['published',player.papers.length>0],['defend',player.doctor],['finish',!!player.ending]]){
-    if(reached&&!flags[metric]){
-      flags[metric]=true
-      void send(metric)
-    }
-  }
+
+// Only live transitions can add a count. No identifiers, save scans,
+// analytics flags, backfill on resume, tracking cookies or offline queue.
+export function milestone(event,send=recordCount){
+  if(send&&['start','published','defend','finish'].includes(event))void send(event)
 }

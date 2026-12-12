@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bounds, distance, free, obstacles, route, stops } from '../src/map.js'
+import { bounds, distance, doorways, free, obstacles, route, stops } from '../src/map.js'
 import { fresh, goals, resolve, samples, sceneFor } from '../src/story.js'
 
 test('Every scripted destination has a navigable map location', () => {
@@ -45,6 +45,25 @@ test('Both spawns, all stops and every collectible connect in both directions', 
     assert.ok(free(...point), name + ' is blocked')
     for (const [target, dest] of locations) {
       if (name !== target) checkPath(point, dest, name + ' → ' + target)
+    }
+  }
+})
+
+test('Each academic doorway opens onto a clear approach to its own guide', () => {
+  const campus = {
+    library: 'Library', hall: 'Supervisor', class: 'Meeting house',
+    council: 'Grant desk', cafe: 'Café', press: 'Journal', lab: 'Lab'
+  }
+  assert.deepEqual(Object.keys(doorways).sort(), Object.keys(campus).sort())
+  for (const [kind, label] of Object.entries(campus)) {
+    const [x, y, z] = doorways[kind]
+    const [gx, gz, , name] = stops[kind]
+    assert.equal(name, label)
+    assert.ok(y > 0 && z < gz, kind + ' should be behind the guide')
+    assert.ok(distance([x, z], [gx, gz]) < 5, kind + ' should be near the guide')
+    for (let i = 0; i <= 20; i++) {
+      const px = gx + i/20 * (x - gx), pz = gz + i/20 * (z - gz)
+      assert.ok(obstacles.every(([a,b,r]) => distance([a,b],[px,pz]) > r), kind + ' has a blocked entrance')
     }
   }
 })

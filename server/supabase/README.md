@@ -1,17 +1,19 @@
 # Private H-Index Hero playtest counts
 
-The public game can increment one counter at a time. Only the project team with database access can read the totals. Each database row contains a UTC date, one of seven fixed labels and an integer. The labels cover shared starts, first papers, defences, endings and the three answers to “Would you play again?”
+Online play on GitHub Pages automatically counts new careers, first papers, completed defences and career endings. The separate “Would you play again?” vote is voluntary. The public game can increment one counter at a time. Only authorised project staff with database access can read the results.
 
-No player account is required. The table contains no names, contact details, run identifiers, game saves, personal choices, device data or precise event times. Hosting providers can still see connection information such as IP addresses and keep operational logs. The database retains daily totals until the owner removes them. There is no way to match an individual to a previous increment.
+Players accept the terms and acknowledge the [privacy notice](../../src/notice.js) before playing. This version uses a local profile with a fictional nickname. It requires no sign-in or email and does not verify identities. The private table holds only a UTC day, one of seven labels and a total. Service providers may keep network details, including IP addresses, in operational logs.
+
+Daily totals remain until the project owner deletes them. Clearing a local profile leaves those totals intact. The team cannot identify or remove one player's contribution.
 
 ## Owner access
 
-The live project already has a saved **H-Index Hero · Playtest results** notebook. Open it from the Supabase project, then run all cells for the totals and a 14-day chart. The project is separate from other organizations.
+Open **H-Index Hero · Family playtest** in the game's Supabase project. Run all cells for totals and a 14-day chart. The notebook calls the first column of counts “starts”. The SQL file keeps the original name “shared_runs”.
 
 ## Set up a fresh deployment
 
-1. In the [Supabase Dashboard](https://supabase.com/dashboard/new), use a separate organization for H-Index Hero. Choose the Free plan if available. Create a dedicated project named `h-index-hero` in North EU (Stockholm). Check the quoted cost before creating it. Keep the generated database password private.
-2. Open that project's **SQL Editor** as `postgres`. Confirm you are in the new game project. Check that the Table Editor is empty of application tables. Keep the Data API enabled with `public` exposed. Keep `hih_stats` out of the exposed schemas.
+1. In the [Supabase Dashboard](https://supabase.com/dashboard/new), select a separate H-Index Hero organization. Create `h-index-hero` in North EU (Stockholm). Choose the Free plan if available and check the quoted cost. Keep the database password private.
+2. Verify that the new project has no application tables. Keep the Data API enabled with `public` exposed and `hih_stats` private. Open **SQL Editor** as `postgres`.
 3. Run [setup.sql](setup.sql) once as a complete script. It creates a private table, a restricted writer role and a single public function. A name conflict aborts setup. Avoid reusing a shared application database.
 4. Run all of [verify.sql](verify.sql) together before launch. It checks access restrictions, invalid values, expected increments and the daily cap, then rolls back the test data. Review the project's Security Advisor before launch.
 5. Copy the project URL from **Connect** and its **publishable** key from **Settings → API Keys** into a local `.env.local` file at the repository root. Replace the sample values. The URL has no trailing slash.
@@ -21,17 +23,27 @@ The live project already has a saved **H-Index Hero · Playtest results** notebo
    VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_YOUR_PUBLIC_KEY
    ```
 
-6. Use `npm run build` for the environment-configured build. For the checked-in Pages build, set the two public values in `scripts/pages.mjs`, which explicitly overrides local settings, then run `npm run pages` and publish the regenerated game. If using a different GitHub Pages owner, update the exact origin in the SQL and security tests first. Every `VITE_` value used by the app is visible to visitors. Never put a database password, secret key, service role key or GitHub token in the frontend. Keep both variables unset and use `npm run build` for a local-only build.
+6. Use `npm run build` to read these settings. Leave both variables unset for local play without reporting. For GitHub Pages, set the values in `scripts/pages.mjs`, which overrides local settings, then run `npm run pages` and publish. If the owner changes, first update the origin in SQL and security tests and the share link in `src/family.js`.
+
+**Every `VITE_` value used by the app is public.** Never put a database password, secret key, service role key or GitHub token in the frontend.
 
 ## Read results privately
 
-Open the project in Supabase, paste [report.sql](report.sql) into **SQL Editor** and run it. Save the query for later use. The top row contains lifetime totals. Each following row shows one active date in UTC. Export the query result as CSV if needed and keep the export private. The public game has no endpoint for reading these results.
+Run [report.sql](report.sql) in **SQL Editor** for lifetime totals followed by each active UTC day. Keep CSV exports private. The public game has no read endpoint.
 
-Each opt-in career can mark up to four stages. A player can play multiple careers. Enabling sharing later can count previously reached stages on the day sharing starts. Missed connections can leave gaps. Replay votes are independent tallies. Avoid inferring unique players or linking votes to careers. The old public tallies are separate.
+| Report column | Event sent | When counted |
+|---|---|---|
+| `shared_runs` | `start` | A new career begins |
+| `first_papers` | `published` | The first paper is published |
+| `defences` | `defend` | The player earns a doctorate |
+| `endings` | `finish` | The player chooses a career ending |
+| `replay_yes`, `replay_maybe`, `replay_no` | `yes`, `maybe`, `no` | The player sends a vote |
+
+Use the numbers as estimates. Someone can start multiple careers or finish a week after starting. Resuming a save skips past milestones. Lost events are never queued or replayed. A day can have more endings than starts. Unique player counts, individual completion rates and links between votes and careers are unavailable. Earlier versions counted only careers that opted in, so use care when comparing dates across versions. The former public counter's totals are separate.
 
 ## Check the live connection
 
-With sharing off, verify that starting a game makes no request to the database. If you want to test the live endpoint without recording an event, use the following request with the two environment variables loaded in your shell.
+Opening the title screen or reading the notice should send no events. Starting a new career online sends `start`. To test the live endpoint without incrementing a counter, load the two environment variables in your shell and submit an invalid label.
 
 ```sh
 curl -i -X POST "$VITE_SUPABASE_URL/rest/v1/rpc/record_game_count" \
@@ -41,13 +53,13 @@ curl -i -X POST "$VITE_SUPABASE_URL/rest/v1/rpc/record_game_count" \
   --data '{"metric":"invalid"}'
 ```
 
-Expect HTTP 400 with the code `22023` and “Unknown milestone”. That response confirms the request reached the validation step and left counts unchanged. A valid POST carries only `{"metric":"start"}` or one of `published`, `defend`, `finish`, `yes`, `maybe`, `no`. A successful call returns a 2xx status with no counts. A valid test event would permanently add to the day's total.
+Expect HTTP 400 with code `22023` and “Unknown milestone”. That confirms validation left counts unchanged. A valid POST such as `{"metric":"start"}` returns a 2xx status with no counts and contributes to the day's total.
 
 ## Limits and shutdown
 
 The browser sends a public key. The server checks the request method and the GitHub Pages origin, which is shared by all projects under this GitHub username. These checks reduce accidental submissions. Other clients can imitate them. Each metric stops incrementing at 10,000 per UTC day. This cap limits totals and provides no traffic or billing protection. Use the results for informal playtesting. Monitor project usage and add a rate-limiting gateway if abuse becomes a concern.
 
-To stop submissions immediately, run the following in the project's SQL Editor. Rebuild the game without both environment variables to remove the option on new loads. Existing daily totals remain private.
+To stop submissions immediately, run the following in the project's SQL Editor. Existing daily totals remain private. To stop requests from new builds, remove the two assignments in `scripts/pages.mjs`, unset both variables in the build environment and any local environment files, then rebuild and publish. The game will display the local privacy notice and offer manual summary sharing.
 
 ```sql
 revoke execute on function public.record_game_count(text) from anon;

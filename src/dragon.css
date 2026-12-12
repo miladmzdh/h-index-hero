@@ -1,0 +1,67 @@
+/* A portrait page stays at the same aspect ratio in either orientation.
+   The text moves alongside the game on short, wide screens. */
+#popup .card.ink-card{
+  --room:calc(100dvh - var(--t) - var(--b));
+  display:grid;
+  grid-template-areas:"head" "brief" "board" "action";
+  grid-template-columns:minmax(0,1fr);
+  align-items:center;
+  gap:11px;
+  padding:15px 16px 19px;
+  width:min(100%,470px);
+  background:#fbf6e8;
+  border-color:#393550;
+}
+.ink-card>.header{grid-area:head;margin:0}
+.ink-card>.header .kicker{color:#65537e}
+.ink-card>.header h2{color:#342f4c;font-size:clamp(23px,3.8vw,31px)}
+.ink-card .ink-note{grid-area:brief;color:#3a3554}
+.ink-card .ink-job{display:flex;align-items:center;justify-content:space-between;gap:6px;line-height:1.13}
+.ink-card .ink-what{font-size:clamp(16px,2.1vw,20px);font-weight:900}
+.ink-card .ink-count{white-space:nowrap;display:block;font-size:16px;font-weight:900;color:#315d57;padding:5px 10px;background:#d9ebe1;border-radius:20px}
+.ink-card .ink-how{font-size:15px;line-height:1.28;margin-top:3px;color:#51616b}
+.ink-card .ink-sky{
+  display:block;
+  grid-area:board;
+  justify-self:center;
+  width:min(100%,max(195px,calc((var(--room) - 242px)*.88235)));
+  height:auto;
+  border-radius:17px;
+  overflow:hidden;
+  outline:2px solid #62566e;
+  cursor:crosshair;
+  touch-action:none;
+  -webkit-touch-callout:none;
+}
+.ink-sky *{pointer-events:none}
+.ink-card .ink-actions{grid-area:action;display:flex;align-items:center;justify-content:center;gap:10px}
+.ink-actions button[hidden]{display:none}
+.ink-actions button{min-height:44px;width:100%}
+.ink-actions .chip{color:#4d4466;border-color:#d3cad9;background:#f4eef5}
+.ink-actions .primary{font-size:19px}
+@media (max-height:665px),(max-width:360px) {
+  #popup .card.ink-card{padding:10px 11px 15px;gap:8px}
+  .ink-card .ink-sky{width:min(100%,max(183px,calc((var(--room) - 222px)*.88235)))}
+  .ink-card .ink-how{font-size:14px}
+  .ink-card>.header .kicker{font-size:11px;letter-spacing:1px}
+  .ink-card>.header h2{font-size:22px}
+}
+@media (min-aspect-ratio:6/5) and (max-height:720px) and (min-width:440px){
+  #popup .card.ink-card{
+    width:min(100%,calc(321px + var(--room)*.88));
+    grid-template-columns:minmax(0,1fr) min(51%,calc((var(--room) - 50px)*.88235));
+    grid-template-areas:"head board" "brief board" "action board";
+    grid-template-rows:auto 1fr auto;
+    gap:10px 16px;
+    padding:12px 14px 18px;
+  }
+  .ink-card .ink-sky{width:100%}
+  .ink-card .ink-job{flex-wrap:wrap}
+  .ink-card .ink-note{align-self:start;padding-top:6px}
+  .ink-card .ink-how{margin-top:7px}
+}
+@media (max-height:355px) and (orientation:landscape){
+  #popup .card.ink-card{gap:4px 12px}
+  .ink-card .ink-note{padding-top:2px}
+  .ink-card .ink-how{font-size:14px}
+}

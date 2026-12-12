@@ -1,26 +1,29 @@
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { stops } from './map.js'
 
-// Wall, woodwork, sash, roof, tile edge, reflected sky and sign enamel.
-const palettes = {
-  library: ['#277375', '#fff0c7', '#15434a', '#a34335', '#73322b', '#4186a2', '#104049'],
-  cafe:    ['#f6b742', '#fff3ce', '#ab392b', '#b75026', '#753329', '#408c9e', '#982821'],
-  press:   ['#dc6956', '#ffe8c8', '#283a5d', '#3e5b7d', '#233453', '#4b7892', '#22345a'],
-  lab:     ['#86d2bd', '#fff9dc', '#14696c', '#30999b', '#12626f', '#3bb7be', '#0b595e']
+// Stucco, roof, painted timber. The same dark enamel appears on the door,
+// window frames and sign to give each destination its own visual cue.
+const palette = {
+  library: ['#91bda4', '#b55f45', '#174d49'],
+  lab:     ['#acd4cb', '#42888d', '#155960'],
+  cafe:    ['#efbf77', '#a75240', '#844032'],
+  press:   ['#d6876d', '#395777', '#243e5c'],
+  class:   ['#b2c8ce', '#416887', '#254a67'],
+  council: ['#ecce99', '#4b8271', '#285649'],
+  hall:    ['#b96852', '#324d61', '#15444b']
 }
-const labels = { library: 'LIBRARY', cafe: 'CAFÉ', press: 'PRESS', lab: 'LAB' }
-const brick = '#b95236', brass = '#ffc455', ink = '#213147'
-
+const cream = '#fff0d3', stone = '#e2c29f', honey = '#e9b468', oak = '#653d33'
+const signs = [-1, 1]
 const cube = new THREE.BoxGeometry()
-const shingle = new THREE.PlaneGeometry()
-const leaf = new THREE.OctahedronGeometry()
-const bud = new THREE.IcosahedronGeometry()
-const ball = new THREE.SphereGeometry(1, 10, 6)
-const post = new THREE.CylinderGeometry(1, 1, 1, 12)
+const leaf = new THREE.IcosahedronGeometry(1, 0)
+const ball = new THREE.SphereGeometry(1, 12, 8)
+const post = new THREE.CylinderGeometry(1, 1, 1, 16)
+const rim = new THREE.CylinderGeometry(1, 1, 1, 40)
+const hip = new THREE.CylinderGeometry(.28, 1, 1, 4)
 
 // Bake all opaque pieces into one draw call. A local wall frame lets the two
 // short façades use the same coordinates and detailing as the front.
-function masonry() {
+export function masonry() {
   const pos = [], normals = [], colors = [], indices = []
   const frame = new THREE.Matrix4(), matrix = new THREE.Matrix4()
   const normalMatrix = new THREE.Matrix3(), v = new THREE.Vector3()
@@ -76,339 +79,256 @@ function masonry() {
   return { wall, part, triangle, finish }
 }
 
-// Enamel lettering is repeated on the gable that faces the approaching player.
-function nameplates(group, kind, enamel) {
-  const panel = document.createElement('canvas')
-  panel.width = 768
-  panel.height = 320
-  const ctx = panel.getContext('2d')
-  ctx.fillStyle = enamel
-  ctx.fillRect(0, 0, 768, 160)
-  ctx.strokeStyle = '#ffcb68'
-  ctx.lineWidth = 5
-  ctx.strokeRect(10, 10, 748, 140)
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.font = 'bold 120px Georgia, serif'
-  ctx.fillStyle = '#fff6db'
-  ctx.fillText(labels[kind].split('').join('\u2009'), 384, 88, 605)
-  for (const x of [49, 719]) {
-    ctx.save()
-    ctx.translate(x, 80)
-    ctx.rotate(Math.PI / 4)
-    ctx.fillStyle = '#ffcd68'
-    ctx.fillRect(-12, -12, 24, 24)
-    ctx.restore()
+// Each enamel roundel has a simple silhouette that also works for readers
+// who do not know English. Vector paths keep the lettering free of emoji
+// substitutions and font downloads on older phones.
+function emblem(ctx, kind) {
+  ctx.fillStyle = ctx.strokeStyle = cream
+  ctx.lineWidth = 7
+  ctx.lineJoin = ctx.lineCap = 'round'
+  const fill = d => ctx.fill(new Path2D(d))
+  const line = d => ctx.stroke(new Path2D(d))
+  switch (kind) {
+    case 'library':
+      for (const s of signs) {
+        ctx.scale(s, 1)
+        fill('M4 35V-26 Q22 -41 44 -34V24 Q22 19 4 35')
+        line('M10 40 Q23 28 54 34V-23')
+        ctx.scale(s, 1)
+      }
+      break
+    case 'class':
+      fill('M-25 -37H12Q23 -37 23 -26V0Q23 10 12 10H-20L-35 22V10Q-48 10 -48 0V-26Q-48 -37 -36 -37')
+      line('M-8 22Q-7 29 1 29H17L32 42V29Q45 29 45 18V-6Q45 -17 35 -17')
+      break
+    case 'hall':
+      fill('M-57 -14L0 -37L57 -14L0 8Z M-34 4V22Q0 44 34 22V4L0 17Z')
+      line('M46 -8V16L49 25')
+      break
+    case 'press':
+      fill('M-34 -43H11L36 -18V43H-34Z')
+      ctx.globalCompositeOperation = 'destination-out'
+      line('M-17 0H19 M-17 15H19 M-17 30H3')
+      fill('M10 -44L38 -16H10Z')
+      ctx.globalCompositeOperation = 'source-over'
+      break
+    case 'cafe':
+      fill('M-42 -6H25V7Q25 32 -9 32Q-42 32 -42 7Z')
+      line('M25 -3 Q47 -8 46 7 Q45 20 24 20 M-43 39H33 M-22 -16 Q-12 -23 -21 -33 Q-28 -41 -22 -45 M3 -16 Q12 -23 4 -33 Q-2 -41 4 -45')
+      break
+    case 'lab':
+      line('M-20 -44H20 M-12 -44V-14L-41 29Q-47 41 -36 41H36Q47 41 41 29L12 -14V-44')
+      fill('M-18 7Q0 0 18 7L37 36H-37Z')
+      break
+    case 'council':
+      fill('M-25 8L-42 37L-21 34L-13 48L0 23L13 48L21 34L42 37L25 8Z')
+      ctx.beginPath()
+      ctx.arc(0, -13, 30, 0, Math.PI*2)
+      ctx.stroke()
+      fill('M0 -34L6 -20L21 -19L9 -8L13 6L0 -2L-13 6L-9 -8L-21 -19L-5 -20Z')
   }
-  // A pictogram inside each gable's roundel, on the same texture atlas.
-  ctx.fillStyle = enamel
-  ctx.fillRect(0, 160, 160, 160)
-  ctx.translate(80, 240)
-  ctx.lineWidth = 9
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-  ctx.strokeStyle = ctx.fillStyle = '#fff6db'
-  ctx.beginPath()
-  if (kind === 'library') {
-    for (const s of [-1,1]) {
-      ctx.moveTo(6*s, 41)
-      ctx.lineTo(6*s, -29)
-      ctx.lineTo(49*s, -42)
-      ctx.lineTo(49*s, 28)
-      ctx.closePath()
-    }
-    ctx.fill()
-  } else if (kind === 'cafe') {
-    ctx.arc(24,7,17,-Math.PI/2,Math.PI/2)
-    ctx.moveTo(-44, 44)
-    ctx.lineTo(41, 44)
-    for (const x of [-21,0,21]) {
-      ctx.moveTo(x, -25)
-      ctx.bezierCurveTo(x+11,-35,x-12,-39,x,-50)
-    }
-    ctx.stroke()
-    ctx.beginPath()
-    ctx.arc(-7, -5, 37, 0, Math.PI)
-    ctx.fill()
-  } else if (kind === 'press') {
-    ctx.rotate(.58)
-    ctx.fillRect(-28, -40, 56, 75)
-    ctx.fillRect(-36, -31, 5, 76)
-    ctx.fillRect(-36, 40, 55, 5)
-    ctx.fillStyle = enamel
-    for (const y of [-26, -11, 4, 19]) ctx.fillRect(-19, y, 38, 6)
-  } else {
-    ctx.moveTo(-24, -45)
-    ctx.lineTo(24, -45)
-    ctx.moveTo(-14,-45)
-    ctx.lineTo(-14,-12)
-    ctx.lineTo(-44,40)
-    ctx.lineTo(44,40)
-    ctx.lineTo(14,-12)
-    ctx.lineTo(14,-45)
-    ctx.stroke()
-    ctx.beginPath()
-    ctx.moveTo(-24, 8)
-    ctx.lineTo(24, 8)
-    ctx.lineTo(41, 36)
-    ctx.lineTo(-41, 36)
-    ctx.fill()
-  }
-  const map = new THREE.CanvasTexture(panel)
-  map.colorSpace = THREE.SRGBColorSpace
-  map.anisotropy = 4
-  const shapes = []
-  for (const side of [-1, 0, 1]) {
-    const sign = new THREE.PlaneGeometry(side ? 3.26 : 3.8, side ? .704 : .78)
-    const uv = sign.attributes.uv
-    for (let i=0; i<uv.count; i++) uv.setY(i, .5 + uv.getY(i)*.5)
-    shapes.push(sign.rotateY(side*Math.PI/2).translate(side*4.977, side ? 5.661 : 3.04, side ? -2.97 : .171))
-    if (side) {
-      const medallion = new THREE.CircleGeometry(.351, 24)
-      const uvs = medallion.attributes.uv
-      for (let i=0; i<uvs.count; i++) uvs.setXY(i, uvs.getX(i)*160/768, uvs.getY(i)*.5)
-      shapes.push(medallion.rotateY(side*Math.PI/2).translate(side*4.968, 6.546, -2.97))
-    }
-  }
-  group.add(new THREE.Mesh(mergeGeometries(shapes), new THREE.MeshBasicMaterial({map})))
 }
 
-export function shop(kind) {
-  const [wallColor, cream, wood, roof, slate, sky, enamel] = palettes[kind]
-  const greenhouse = kind === 'lab'
+// Share one draw call for the lettering and raised badge. The painted wood
+// and brass underneath remain visible in profile and cast real shadows.
+export function sign(group, kind, y, z) {
+  const panel = document.createElement('canvas')
+  panel.width = 1024
+  panel.height = 512
+  const ctx = panel.getContext('2d')
+  const enamel = palette[kind][2]
+  ctx.fillStyle = enamel
+  ctx.fillRect(0, 306, 1024, 206)
+  ctx.strokeStyle = honey
+  ctx.lineWidth = 6
+  ctx.strokeRect(12, 318, 1000, 182)
+  ctx.fillStyle = cream
+  ctx.font = 'bold 148px Georgia, serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(stops[kind][3], 512, 419, 910)
+  ctx.translate(512, 155)
+  ctx.scale(1.95, 1.95)
+  // Paint onto the medallion. The ink cut-outs on the journal's page
+  // reveal the matching, inset enamel disc directly beneath.
+  ctx.fillStyle = enamel
+  ctx.beginPath()
+  ctx.arc(0, 0, 72, 0, 2*Math.PI)
+  ctx.fill()
+  emblem(ctx, kind)
+  const texture = new THREE.CanvasTexture(panel)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.anisotropy = 4
+  const board = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.5, 2.25),
+    new THREE.MeshBasicMaterial({map:texture, alphaTest:.4})
+  )
+  board.position.set(0, y+.673, z+.15)
+  group.add(board)
+  const { part, finish } = masonry()
+  part(cube, oak, 0, y, z, 4.65, 1.04, .26)
+  part(cube, honey, 0, y, z+.11, 4.58, .98, .07)
+  part(rim, honey, 0, y+1.12, z, .69, .23, .69, Math.PI/2)
+  part(rim, enamel, 0, y+1.12, z+.115, .635, .06, .635, Math.PI/2)
+  group.add(finish())
+}
+
+export function shop(kind, winter = false) {
   const group = new THREE.Group()
-  group.name = labels[kind]
+  group.name = stops[kind][3]
+  const [stucco, roof, enamel] = palette[kind]
   const { wall, part, triangle, finish } = masonry()
   const box = (...args) => part(cube, ...args)
-  const sides = [-1, 1]
-  function pane(x, y, w, h, frame = cream, z = 0, count = 2) {
-    box(wood, x, y, z+.03, w+.16, h+.16, .08)
-    box(ink, x, y, z+.084, w, h, .04)
-    box(sky, x, y+h*.145, z+.11, w, h*.71, .022)
-    box('#87c6c7', x, y+h*.337, z+.125, w, h*.173, .012)
-    for (const side of sides) {
-      box(frame, x + side*w/2, y, z+.14, .075, h, .07)
-      box(frame, x, y + side*h/2, z+.14, w+.08, .08, .07)
-    }
-    for (let k=1; k<count; k++) {
-      box(frame, x + w*(k/count-.5), y, z+.145, .043, h, .058)
-    }
-    box(frame, x, y+h*.205, z+.145, w, .054, .06)
-    box(cream, x, y-h/2-.078, z+.105, w+.25, .115, .29)
-  }
-  function flowerbox(x, y, w, z = .21) {
-    box(wood, x, y, z, w, .2, .24)
-    box(brass, x, y+.06, z+.02, w+.05, .043, .25)
-    for (let i=-3; i<=3; i++) {
-      const px = x+i*w*.13
-      part(leaf, i%2 ? '#579d48' : '#2c7145', px, y+.14, z+.03, .24, .16, .12, 0, 0, i*.7)
-      part(bud, ['#fc6447','#ffcf33','#fff7db'][(i+3)%3],
-        px, y+.23+(i%2)*.04, z+.085, .094, .109, .062)
-    }
-  }
-  function ivy(x, y, height, z) {
-    for (let i=-2; i<=2; i++) {
-      const tilt = i*.38, length = height*(.61+.28*Math.cos(tilt*1.7))
-      part(leaf, ['#1b7145','#83bf46','#379859','#289057','#509d38'][i+2],
-        x+Math.sin(tilt)*length*.44, y+Math.cos(tilt)*length*.45,
-        z+(i+2)*.014, .12, length*.53, .05, 0, 0, -tilt)
-    }
-  }
-  function books(x, y, length) {
-    const bindings = ['#d24c39','#ffb54d','#5cb29e','#f9e9bd','#b2482d','#56b7bf']
-    for (let i=0; i<length; i++) {
-      const h = [.3,.24,.31,.33,.23][i%5]
-      box(bindings[i%6], x+(i-(length-1)/2)*.123, y+h/2, .135, .099, h, .043)
-    }
-  }
-  function lantern(x) {
-    box(wood, x, 2.01, .148, .095, .54, .24)
-    box('#ffe79c', x, 1.99, .28, .18, .31, .17)
-    box(ink, x, 2.17, .265, .265, .078, .245)
-    box(ink, x, 1.815, .265, .202, .05, .21)
-    part(bud, brass, x, 2.245, .26, .08, .085, .08)
-  }
-  // Ground floor and cornice bands wrap around the whole building.
-  box(wallColor, 0, 2.61, -2.97, 9.5, 5.22, 5.58)
-  for (const [tint, y, h, over] of [
-    [wood, .195, .39, .13], [cream, .39, .085, .18],
-    [cream, 2.62, .14, .13], [wood, 3.3, .11, .13], [cream, 3.4, .115, .17],
-    [wood, 5.035, .12, .13], [cream, 5.16, .15, .16]
-  ]) box(tint, 0, y, -2.97, 9.5+over*2, h, 5.58+over*2)
+  const width = kind === 'class' || kind === 'council' ? 5.12 : 5.97
+  const depth = 5.2, eaves = 3.92
+  const sky = '#6f9bb2', white = '#edf4f5'
+  box(stucco, 0, eaves/2, -depth/2, width, eaves, depth)
+  box(stone, 0, .22, -depth/2, width+.12, .44, depth+.15)
+  box(cream, 0, .46, -depth/2, width+.18, .11, depth+.2)
+  box(cream, 0, eaves-.1, -depth/2, width+.23, .2, depth+.21)
 
-  for (const dir of [-1, 1, 0]) {
-    wall(dir*4.75, dir ? -2.97 : -.18, dir*Math.PI/2)
-    const end = Boolean(dir)
-    const span = end ? 2.64 : 4.57
-    for (const s of sides) {
-      const x = span*s
-      box(cream, x, 2.67, .065, .254, 4.8, .168)
-      for (const y of [.48, 2.53, 3.5, 4.96]) box(cream, x, y, .1, .34, .135, .21)
-      if (kind === 'press') {
-        for (let k=0; k<11; k++) {
-          box(cream, x - s*.09, .66+k*.4, .035, .42, .18, .12)
-        }
+  function window(x, w, front) {
+    const round = kind === 'class' && front
+    const glass = '#345b70'
+    if (round) {
+      for (const [radius, z, tint] of [[.68,.04,cream],[.6,.1,enamel],[.53,.145,sky]]) {
+        part(rim, tint, x, 1.74, z, radius, .09, radius, Math.PI/2)
       }
+      box(cream, x, 1.74, .207, 1.1, .06, .05)
+      box(cream, x, 1.74, .207, .06, 1.1, .05)
+      return
     }
-    if (!end) {
-      // Recessed entrance with panelled door, transom and brass pull.
-      box(cream, 0, 1.31, .067, 2.02, 2.62, .2)
-      box(ink, 0, 1.26, .165, 1.72, 2.52, .048)
-      box(wood, 0, 1.25, .197, 1.56, 2.41, .06)
-      pane(0, 1.72, 1.29, 1.19, cream, .12, 3)
-      for (const s of sides) {
-        box(enamel, s*.316, .615, .244, .54, .685, .05)
-        box(wood, s*.316, .607, .278, .429, .55, .045)
-        lantern(1.235*s)
+    box(cream, x, 1.68, .06, w+.16, 1.91, .2)
+    box(enamel, x, 1.68, .16, w, 1.76, .07)
+    box(glass, x, 1.68, .196, w-.12, 1.62, .036)
+    box(sky, x, 2.12, .21, w-.12, .73, .023)
+    for (const s of signs) box('#a2c6cd', x+s*w*.23, 2.09, .224, .061, .5, .012, 0, 0, -.37)
+    box(cream, x, 1.68, .24, .061, 1.65, .054)
+    box(cream, x, 1.78, .24, w, .074, .054)
+    box(cream, x, .744, .136, w+.32, .142, .39)
+    if (!front) return
+    if (kind === 'library') {
+      // Two little bookcases with differently bound spines.
+      const spines = ['#d5754a', '#f7d097', '#4b9b8c', '#f3deb0', '#c85743']
+      for (let i=0; i<10; i++) {
+        const h = .32+.17*Math.sin(i*12.98)
+        part(cube, spines[i%5], x+(i-4.5)*(w-.21)/10, .84+h*.5, .235, (w-.28)/10, h, .09)
       }
-      part(ball, brass, .556, 1.01, .34, .078, .078, .094)
-      box(cream, 0, .057, .25, 2.15, .114, .57)
-      box(wood, 0, 3.04, .2, 3.96, .91, .279)
-      box(brass, 0, 3.49, .19, 4.02, .065, .31)
-    }
-    // Ground floor displays.
-    const windows = end ? [-1.22,1.22] : [-2.92,2.92]
-    for (const x of windows) {
-      const w = end ? 1.86 : 2.49
-      pane(x, 1.48, w, 1.8, cream, 0, greenhouse ? 4 : 3)
-      if (kind === 'library') {
-        for (const py of [.615, 1.016]) {
-          books(x, py, end ? 13 : 18)
-          box(wood, x, py-.04, .138, w, .072, .049)
-        }
-      } else if (greenhouse) {
-        for (let k=-1; k<=1; k++) ivy(x+k*w*.26, .61, k ? .8 : 1.36, .12)
-      } else if (kind === 'cafe') {
-        flowerbox(x, .41, w, end ? .099 : .21)
-        for (let k=-1; k<=1; k++) {
-          const px = x+w*k*.31
-          box(cream, px, .962, .138, w*.251, .077, .081)
-          box(k ? '#e7813c' : '#f7a195', px, 1.091, .138, w*.177, .192, .077)
-          box('#fff3dc', px, 1.203, .138, w*.177, .065, .082)
-          part(bud, '#d62c29', px, 1.28, .138, .071, .068, .046)
-        }
-      } else {
-        for (let k=-1; k<=1; k++) {
-          const offset = x+w*k*.286
-          box('#fff1d2', offset, .898, .152, w*.204, .51, .05)
-          box(wood, offset, 1.038, .184, w*.17, .058, .026)
-          box('#bd765a', offset-.03, .865, .184, w*.132, .18, .026)
-        }
+    } else if (kind === 'press') {
+      for (const s of signs) {
+        box(cream, x+s*.33, 1.22, .225, .49, .56, .019, 0, 0, s*.07)
+        for(let i=0;i<3;i++) box(enamel, x+s*.33, 1.09+i*.116, .239, .36, i===2?.07:.042, .017)
       }
-    }
-    // Upper floor.
-    const upper = end ? [-1.59, 0, 1.59] : [-3.6,-1.83,0,1.83,3.6]
-    for (const x of upper) {
-      const w = greenhouse ? (end ? 1.42 : 1.64) : (end ? 1.03 : 1.17)
-      pane(x, 4.235, w, greenhouse ? 1.29 : 1.13, cream, 0, greenhouse ? 3 : 2)
-      if (greenhouse) {
-        ivy(x, 3.6, .72, .11)
-      } else {
-        box(cream, x, 4.876, .096, w+.25, .112, .215)
-        if (kind === 'cafe') {
-          for (const s of sides) box(wood, x+s*(w/2+.155), 4.24, .082, .19, 1.21, .141)
-        }
-        if (x && kind !== 'library') flowerbox(x, 3.595, w+.092, end ? .099 : .21)
+    } else if (kind === 'lab') {
+      part(post,'#cf7656',x,.942,.32,.19,.27,.19)
+      for (const s of signs) {
+        part(leaf, '#83ae67', x+s*.153, 1.3, .32, .147, .347, .113, 0, 0, -s*.675)
       }
-    }
-    if (end) {
-      // Side gables frame the sign and roofline in the elevated game camera.
-      triangle(greenhouse ? sky : wallColor, 0, 5.195, 0, 5.91, 2.17)
-      for (const s of sides) box(cream, 1.46*s, 6.25, .078, 3.64, .134, .18, 0, 0, -.629*s)
-      box(wood, 0, 5.661, .109, 3.307, .769, .213)
-      part(post, cream, 0, 6.546, .1, .41, .211, .41, Math.PI/2)
     }
   }
-  wall()
-  // Staggered clay tiles and alternate bands of reflected sky on the lab.
-  const tileTints = [.82,.93,.97,1,1.05,1.11].map(m => new THREE.Color(roof).multiplyScalar(m))
-  for (const s of sides) {
-    const pitch = .629*s
-    box(slate, 0, 6.251, -2.97+s*1.48, 9.99, .157, 3.66, pitch)
-    box(roof, 0, 6.341, -2.97+s*1.48, 9.97, .119, 3.66, pitch)
-    box(slate, 0, 5.198, -2.97+s*2.951, 9.99, .144, .146)
-    if (greenhouse) {
-      for (let i=-8; i<=8; i++) {
-        box(cream, i*.61, 6.409, -2.97+s*1.48, .078, .083, 3.66, pitch)
-        if (i===8) continue
-        for (let j=0; j<3; j++) {
-          const t = (j+.5)/3
-          const color = (i+j*2+9)%5===0 ? '#5bc3ba' : (j ? roof : '#40b1aa')
-          part(shingle, color, i*.61+.305, 7.494-2.15*t, -2.97+s*2.96*t, .601, 1.196, 1, pitch-Math.PI/2)
-        }
-      }
-      for (const t of [1/3,2/3]) box('#bde6d4', 0, 7.505-2.15*t, -2.97+s*2.96*t, 9.96, .06, .061, pitch)
-    } else {
-      for (let row=0; row<8; row++) {
-        const t = (row+.5)/8
-        for (let col=0; col<16+row%2; col++) {
-          const edge = (col===0 || col===16) && row%2
-          const x = THREE.MathUtils.clamp((col-7.5-(row%2)*.5)*.62, -4.805, 4.805)
-          const tint = tileTints[(col*col+row*5+col*row)%6]
-          part(shingle, tint, x, 7.494-2.15*t, -2.97+s*2.96*t, edge ? .298 : .608, .452, 1, pitch-Math.PI/2)
-        }
-      }
-      for (let i=1; i<8; i++) box(slate, 0, 7.505-2.15*i/8, -2.97+s*2.96*i/8, 9.96, .033, .045, pitch)
-    }
-  }
-  box(greenhouse ? cream : slate, 0, 7.481, -2.97, 9.99, .157, .205)
 
-  function chimney(x) {
-    box(brick, x, 7.189, -3.64, .708, 2.012, .754)
-    for (const h of [7.831, 8.128]) box('#843e31', x, h, -3.64, .845, .152, .91)
-    for (const s of sides) part(post, '#643739', x+s*.17, 8.349, -3.64, .143, .385, .143)
+  for (const s of signs) {
+    const x = s*(width/2-.117)
+    box(cream, x, 2.08, .04, .205, 3.49, .19)
+    window(s*(width/2-.999), width/2-1.6, true)
+    wall(s*width/2, -depth/2, s*Math.PI/2)
+    for (const x of [-1.12,1.12]) window(x, 1.22, false)
+    wall()
   }
-  function dormer(x, width, top) {
-    const base = 5.564, height = top-base
-    box(wallColor, x, base+height/2, -1.38, width-.154, height, 1.72)
-    triangle(wallColor, x, top-.015, -.519, width-.138, width*.32)
-    for (const s of sides) {
-      box(slate, x+s*width*.246, top+width*.163, -1.29, width*.656, .121, 1.84, 0, 0, -.572*s)
-      box(cream, x+s*width*.246, top+width*.152, -.407, width*.655, .087, .108, 0, 0, -.572*s)
-    }
-    pane(x, base+height*.48, width*.525, height*.767, cream, -.524)
+
+  // A common family of paneled doors and a two-step stoop make the
+  // entrances easy to recognise despite the different rooflines.
+  box(stone, 0, .066, .48, 2.69, .132, 1.1)
+  box(cream, 0, .195, .3, 2.32, .13, .72)
+  box(cream, 0, 1.47, .12, 1.91, 2.53, .28)
+  box(enamel, 0, 1.45, .263, 1.68, 2.42, .103)
+  for (const s of signs) {
+    const x = s*.39
+    box('#183948', x, .754, .326, .66, .72, .041)
+    box(enamel, x, .775, .348, .584, .626, .044)
+    box(cream, x, 1.937, .334, .66, 1.043, .066)
+    box(sky, x, 1.937, .37, .538, .925, .045)
+    box(cream, x, 2.07, .407, .56, .062, .046)
+    part(ball, honey, s*.143, 1.287, .39, .083, .087, .108)
   }
   if (kind === 'cafe') {
-    chimney(3.46)
-    for (const s of sides) dormer(s*2.708, 1.784, 6.622)
-    // Striped, scalloped awning over the pastry displays.
-    for (const s of sides) {
-      for (let i=-4; i<=4; i++) {
-        const x = s*2.94+i*.354
-        const stripe = i%2 ? cream : '#d83d2d'
-        box(stripe, x, 2.479, .05, .354, .112, .665, .56)
-        part(post, stripe, x, 2.294, .309, .177, .145, .177, Math.PI/2)
-      }
+    // Red-and-cream scalloped awning.
+    for (let i=-5; i<=5; i++) {
+      const col = i%2 ? '#c66752' : cream, x = i*.53
+      box(col, x, 2.856, .588, .531, .119, 1.32, .321)
+      part(ball, col, x, 2.631, 1.18, .265, .216, .091)
     }
-  } else if (kind === 'library') {
-    for (const s of sides) chimney(s*3.96)
-    dormer(0, 3.012, 6.779)
-    for (const s of sides) dormer(s*3.193, 1.555, 6.371)
-  } else if (kind === 'press') {
-    chimney(-3.92)
-    for (const s of sides) {
-      const x = s*2.395
-      // Twin stepped street gables.
-      for (let k=0; k<4; k++) {
-        const w = 3.143-k*.72
-        const y = 5.409+k*.415
-        box(wallColor, x, y+.21, -.66, w, .422, 1.215)
-        box(cream, x, y+.411, -.659, w+.144, .125, 1.252)
-      }
-      pane(x, 6.022, .978, .838, cream, -.046)
-      part(bud, brass, x, 7.202, -.52, .174, .191, .174)
-    }
-  } else {
-    // Conservatory skylight and ornamental ridge.
-    box(sky, 0, 7.542, -2.97, 6.33, .475, 1.024)
-    box(wood, 0, 7.83, -2.97, 6.649, .128, 1.21)
-    for (let i=-5; i<=5; i++) box(cream, i*.624, 7.541, -2.97, .064, .476, 1.051)
-    for (const s of sides) {
-      part(post, cream, s*4.827, 7.692, -2.97, .075, .49, .075)
-      part(ball, brass, s*4.827, 7.95, -2.97, .151, .151, .151)
+  } else if (kind === 'council') {
+    for (const s of signs) {
+      const x = s*2.345
+      part(post,cream,x,1.728,.36,.158,2.52,.158)
+      for (const y of [.48, 2.894]) box(stone, x, y, .36, .44, .23, .47)
     }
   }
+
+  function gable(height, run, z, d, wallColor) {
+    triangle(wallColor, 0, eaves-.015, z, 2*run, height)
+    wall(0,z-d,Math.PI)
+    triangle(wallColor, 0, eaves-.015, 0, 2*run, height)
+    wall()
+    const angle = Math.atan2(height, run)
+    const length = Math.hypot(run,height)+.39
+    for (const s of signs) {
+      const x = s*run/2, y = eaves+height/2, a = -s*angle
+      box(roof, x, y, z-d/2, length, .21, d+.48, 0, 0, a)
+      box(cream, x, y-.053, z+.25, length, .162, .09, 0, 0, a)
+      if (winter) box(white, x, y+.119, z-d/2, length, .109, d+.49, 0, 0, a)
+    }
+    box(enamel, 0, eaves+height+.075, z-d/2, .28, .214, d+.72)
+  }
+
+  if (kind === 'press') {
+    // A stepped brick gable, capped in stone, marks the journal office.
+    box(roof, 0, 4, -depth/2, width+.31, .26, depth+.29)
+    for(let i=0; i<4; i++) {
+      const w = width-1.35*i, y = 4.19+i*.505
+      box(stucco, 0, y, -.18, w, .55, .4)
+      box(winter?white:cream, 0, y+.24, -.167, w+.178, .12, .574)
+    }
+    for (const s of signs) {
+      box(enamel, s*1.413, 4.272, .028, .52, .31, .072)
+      box(sky, s*1.413, 4.272, .078, .413, .231, .024)
+    }
+  } else if (kind === 'lab') {
+    // Glasshouse with a copper-ribbed observation dome.
+    box(roof, 0, 4, -depth/2, width+.31, .26, depth+.29)
+    part(rim, cream, 0, 4.24, -depth/2, 2.347, .31, 2.347)
+    part(ball, '#70aebb', 0, 4.33, -depth/2, 2.29, 1.948, 2.29)
+    for (let i=0; i<6; i++) {
+      part(ball, roof, 0, 4.33, -depth/2, 2.338, 2, .047, 0, i*Math.PI/6)
+    }
+    part(post, enamel, 0, 6.36, -depth/2, .206, .16, .206)
+    part(ball, honey, 0, 6.57, -depth/2, .137, .15, .137)
+  } else if (kind === 'library' || kind === 'class') {
+    gable(kind==='library' ? 2.35 : 1.89, width/2, .017, depth, stucco)
+    for (const s of signs) {
+      const x=s*(width/2-.62)
+      if (kind==='library') {
+        box('#b5654b', x, 4.89, -3.64, .55, 2.23, .65)
+        box(stone, x, 6.04, -3.64, .73, .172, .82)
+      } else {
+        box(cream, s*1.13, 4.238, .017, .124, .741, .124)
+      }
+    }
+  } else {
+    part(hip, roof, 0, 4.83, -depth/2, (width+.57)/Math.SQRT2, 1.88, (depth+.57)/Math.SQRT2, 0, Math.PI/4)
+    if (winter) part(hip, white, 0, 4.94, -depth/2, (width+.57)/Math.SQRT2, 1.88, (depth+.57)/Math.SQRT2, 0, Math.PI/4)
+    if (kind === 'cafe') {
+      box('#954b3e', -1.72, 5.4, -2.95, .534, 1.96, .621)
+      box(stone, -1.72, 6.385, -2.95, .69, .165, .761)
+    } else {
+      part(post, cream, 0, 5.84, -2.6, .846, .265, .846)
+      part(ball, roof, 0, 5.948, -2.6, .798, .654, .798)
+      part(ball, honey, 0, 6.663, -2.6, .147, .163, .147)
+    }
+  }
+
   group.add(finish())
-  nameplates(group, kind, enamel)
+  sign(group, kind, kind === 'cafe' ? 3.536 : 3.299, .454)
   return group
 }

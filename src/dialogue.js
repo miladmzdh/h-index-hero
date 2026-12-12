@@ -59,9 +59,9 @@ export const words=text=>`<p class="words">${esc(text)}</p>`
 export function prologue(p){
   return [
     [p.name,'First day in Lindenhaven',
-      'I left Doodlebrook with one suitcase and a PhD offer in '+p.field.toLowerCase()+'. I really hope this is the right university.','Read the letter','Mail'],
+      'I left Doodlebrook with one suitcase, a PhD offer and a question from my little cousin Pip. Who took the last biscuit at our picnic?','Read the letter','Mail'],
     ['Prof. Brandvold','Dear '+p.name+',',
-      'Publish three papers, defend your thesis and you’ll be Dr. '+p.name+'! I’ve sent a senior colleague to show you around.','Meet my guide','Footprints'],
+      'Write three papers and explain your discoveries to a team of experts. Then you’ll be Dr. '+p.name+'! I’ve sent a senior colleague to show you around.','Meet my guide','Footprints'],
     ['Juno · Department cat','“Mrrrp!”',
       'Your senior colleague has four paws. She grabs your research notes and bolts towards Greta at the campus gate.','Follow Juno','Footprints']
   ]

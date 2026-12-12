@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {privateCounter,shareProgress} from '../src/counts.js'
+import {privateCounter,milestone} from '../src/counts.js'
 import {fresh} from '../src/story.js'
 import {load} from '../src/save.js'
 
@@ -26,20 +26,10 @@ test('there are no identifiers or credentials in an increment body', async t=>{
     assert.deepEqual(Object.keys(JSON.parse(params.body)),['metric'])
   }
 })
-test('sharing is voluntary, each milestone is sent once per save',()=>{
-  const p=fresh(),log=[],send=key=>log.push(key)
-  shareProgress(p,false,send)
-  shareProgress(p,true,null)
-  assert.deepEqual(log,[])
-  shareProgress(p,true,send)
-  p.papers.push({})
-  shareProgress(p,true,send)
-  p.doctor=true
-  shareProgress(p,false,send)
-  assert.deepEqual(log,['start','published'])
-  p.ending='industry'
-  shareProgress(p,true,send)
-  shareProgress(JSON.parse(JSON.stringify(p)),true,send)
+test('only explicit career transitions can increment daily counts',()=>{
+  const log=[],send=key=>log.push(key)
+  for(const name of ['resume','start','rename','published','save','reload','yes','defend','finish'])milestone(name,send)
+  milestone('start',null)
   assert.deepEqual(log,['start','published','defend','finish'])
 })
 test('old saves keep the character but discard all sharing choices and identifiers',()=>{
